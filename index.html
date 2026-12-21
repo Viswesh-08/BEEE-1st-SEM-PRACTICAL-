@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EE23133 — BEEE 3D Virtual Practical Laboratory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Fullscreen 3D Canvas -->
+  <div id="viewport-container">
+    <canvas id="lab-canvas"></canvas>
+    <div id="hover-tooltip" class="hover-tooltip hidden"></div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btn-room-view" class="btn btn-secondary hidden" title="Return to Classroom Overview">
+        <span class="icon">←</span> Lab Classroom
+      </button>
+      <div class="brand">
+        <span class="brand-code">EE23133</span>
+        <div class="brand-text">
+          <h1 id="header-title">BEEE 3D Practical Laboratory</h1>
+          <p id="header-subtitle">Click any workbench in the classroom to begin an experiment</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-center" id="desk-quick-nav">
+      <!-- Populated dynamically with Exp 1..8 pills -->
+    </div>
+
+    <div class="topbar-right">
+      <button id="btn-toggle-sheet" class="btn btn-primary hidden">
+        <span class="icon">📄</span> 3D Lab Record Sheet
+      </button>
+      <button id="btn-reset-cam" class="btn btn-ghost" title="Reset Camera Angle">
+        ⟲ Reset View
+      </button>
+    </div>
+  </header>
+
+  <!-- Classroom Legend / Hint Banner (Visible in Classroom View) -->
+  <div id="classroom-banner" class="classroom-banner">
+    <div class="banner-card">
+      <div class="banner-badge">8 PRACTICAL EXPERIMENTS</div>
+      <h2>Select a Workbench Desk to Enter</h2>
+      <p>Orbit around the BEEE lab room, inspect the 8 experiment benches, or click any desk below to zoom in, wire the apparatus, take live readings, and plot your observation graph.</p>
+      <div id="classroom-desk-grid" class="classroom-desk-grid"></div>
+    </div>
+  </div>
+
+  <!-- Experiment Workbench HUD (Visible when inside a Desk) -->
+  <aside id="experiment-hud" class="experiment-hud hidden">
+    <!-- Tab Switcher -->
+    <div class="hud-tabs">
+      <button class="hud-tab active" data-tab="wiring">1. Wiring &amp; Apparatus</button>
+      <button class="hud-tab" data-tab="controls">2. Run &amp; Readings</button>
+      <button class="hud-tab" data-tab="table-graph">3. Table &amp; Graph</button>
+    </div>
+
+    <!-- Tab 1: Wiring & Apparatus -->
+    <div id="tab-wiring" class="hud-panel active">
+      <div class="panel-section">
+        <div class="section-header">
+          <h3>Circuit Wiring Progress</h3>
+          <span id="wiring-badge" class="badge badge-warn">0 / 0 Connected</span>
+        </div>
+        <p class="hint-text">Click two flashing terminals directly on the 3D apparatus to connect a wire, or use Guided Auto-Wire to watch step by step.</p>
+        <div class="wiring-actions">
+          <button id="btn-auto-wire" class="btn btn-primary btn-sm">⚡ Auto-Wire Next</button>
+          <button id="btn-auto-wire-all" class="btn btn-secondary btn-sm">Connect All</button>
+          <button id="btn-undo-wire" class="btn btn-ghost btn-sm">Undo</button>
+          <button id="btn-clear-wires" class="btn btn-ghost btn-sm">Clear</button>
+        </div>
+        <div id="wiring-steps-list" class="wiring-steps-list"></div>
+      </div>
+
+      <div class="panel-section">
+        <h3>Apparatus on Bench</h3>
+        <p class="hint-text">Click any item below or in 3D to focus camera &amp; inspect.</p>
+        <div id="apparatus-chips" class="apparatus-chips"></div>
+        <div id="apparatus-inspector" class="apparatus-inspector hidden"></div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Run & Readings -->
+    <div id="tab-controls" class="hud-panel">
+      <div id="safety-alert" class="safety-alert">
+        ⚠️ Complete all circuit wire connections before switching ON the power supply.
+      </div>
+
+      <div class="panel-section">
+        <h3>Power &amp; Controls</h3>
+        <div id="experiment-controls-container" class="controls-container"></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-header">
+          <h3>Live Meter Readings</h3>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-auto-reading" class="btn btn-primary btn-sm" disabled>
+              ⚡ Auto Reading
+            </button>
+            <button id="btn-record-reading" class="btn btn-success btn-sm" disabled>
+              + Record Reading
+            </button>
+          </div>
+        </div>
+        <div id="live-meters-grid" class="live-meters-grid"></div>
+      </div>
+
+      <div class="panel-section">
+        <h3>Lab Manual Procedure</h3>
+        <ol id="procedure-steps-list" class="procedure-steps-list"></ol>
+      </div>
+    </div>
+
+    <!-- Tab 3: Table & Graph -->
+    <div id="tab-table-graph" class="hud-panel">
+      <div class="panel-section">
+        <div class="section-header">
+          <h3>Tabular Column</h3>
+          <div class="table-actions">
+            <button id="btn-clear-readings" class="btn btn-ghost btn-sm">Clear Rows</button>
+            <button id="btn-open-sheet-from-tab" class="btn btn-primary btn-sm">📄 Flip 3D Sheet</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table id="live-data-table" class="data-table"></table>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-header">
+          <h3>Live Characteristic Graph</h3>
+          <select id="graph-selector" class="graph-select hidden"></select>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="live-chart"></canvas>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Corner Camera Presets (Visible inside a Desk) -->
+  <div id="camera-presets" class="camera-presets hidden">
+    <span class="presets-label">Inspect Corner:</span>
+    <button class="preset-btn active" data-cam="front">Front Bench</button>
+    <button class="preset-btn" data-cam="left">Left Detail</button>
+    <button class="preset-btn" data-cam="right">Right Detail</button>
+    <button class="preset-btn" data-cam="top">Top / Wiring</button>
+  </div>
+
+  <!-- 3D Flippable Lab Record Sheet Modal -->
+  <div id="lab-sheet-modal" class="lab-sheet-modal hidden">
+    <div class="sheet-backdrop" id="sheet-backdrop"></div>
+    <div class="sheet-stage">
+      <div class="sheet-toolbar">
+        <div class="sheet-page-indicator">
+          <button id="btn-prev-page" class="btn btn-secondary btn-sm">◀ Prev Page</button>
+          <span id="sheet-page-label">Page 1 of 3 — Aim, Apparatus &amp; Procedure</span>
+          <button id="btn-next-page" class="btn btn-secondary btn-sm">Next Page ▶</button>
+        </div>
+        <button id="btn-close-sheet" class="btn btn-ghost btn-sm">✕ Close Sheet</button>
+      </div>
+
+      <div class="book-perspective">
+        <div id="sheet-book" class="sheet-book">
+          <!-- Page 1: Aim, Apparatus, Precautions, Procedure -->
+          <div class="sheet-leaf" id="leaf-1">
+            <div class="sheet-face sheet-front" id="sheet-page-1"></div>
+            <div class="sheet-face sheet-back" id="sheet-page-1-back"></div>
+          </div>
+          <!-- Page 2: Tabular Column & Model Calculation -->
+          <div class="sheet-leaf" id="leaf-2">
+            <div class="sheet-face sheet-front" id="sheet-page-2"></div>
+            <div class="sheet-face sheet-back" id="sheet-page-2-back"></div>
+          </div>
+          <!-- Page 3: Plotted Graph, Viva Questions, Marks & Result -->
+          <div class="sheet-leaf" id="leaf-3">
+            <div class="sheet-face sheet-front" id="sheet-page-3"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (Offline-ready UMD) -->
+  <script src="lib/three.min.js"></script>
+  <script src="lib/OrbitControls.js"></script>
+  <script src="lib/chart.umd.min.js"></script>
+  <script src="js/manualData.js"></script>
+  <script src="js/apparatus3d.js"></script>
+  <script src="js/sceneCore.js"></script>
+  <script src="js/labSheet3d.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
