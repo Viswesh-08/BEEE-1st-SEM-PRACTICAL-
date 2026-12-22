@@ -156,6 +156,8 @@ window.LAB_EXPERIMENTS = [
     ],
     wiring: [
       { from: "dc_pos", to: "mcb_pos", label: "220V DC (+) → ICDP / MCB (+)", color: "#dc2626" },
+      { from: "mcb_pos", to: "volt_pos", label: "MCB (+) → Voltmeter (0-300V) +", color: "#dc2626" },
+      { from: "volt_neg", to: "mcb_neg", label: "Voltmeter (0-300V) − → Supply (−)", color: "#1e293b" },
       { from: "mcb_pos", to: "starter_l", label: "MCB (+) → 3-Point Starter (L)", color: "#dc2626" },
       { from: "starter_a", to: "amm_a_pos", label: "Starter (A) → Armature Ammeter (0-20A) +", color: "#ca8a04" },
       { from: "amm_a_neg", to: "motor_a1", label: "Armature Ammeter (−) → Motor Armature (A1)", color: "#ca8a04" },
