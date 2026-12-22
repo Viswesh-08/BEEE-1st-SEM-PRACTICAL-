@@ -514,7 +514,22 @@
       dc_shunt: { key: 'load', values: [0, 2, 4, 6, 8, 10, 12] },
       transformer: { key: 'loadSteps', values: [0, 1, 2, 3, 4, 5, 6] },
       induction_motor: { key: 'load', values: [0, 2, 4, 6, 8, 10, 12] },
-      pn_diode: { key: 'voltage', values: [0.2, 0.5, 0.7, 1.0, 2.0, 5.0, 10.0] },
+      pn_diode: {
+        steps: [
+          { bias: 'Forward Bias', voltage: 0.2 },
+          { bias: 'Forward Bias', voltage: 0.5 },
+          { bias: 'Forward Bias', voltage: 0.7 },
+          { bias: 'Forward Bias', voltage: 2.0 },
+          { bias: 'Forward Bias', voltage: 8.0 },
+          { bias: 'Forward Bias', voltage: 15.0 },
+          { bias: 'Reverse Bias', voltage: 5.0 },
+          { bias: 'Reverse Bias', voltage: 10.0 },
+          { bias: 'Reverse Bias', voltage: 15.0 },
+          { bias: 'Reverse Bias', voltage: 20.0 },
+          { bias: 'Reverse Bias', voltage: 25.0 },
+          { bias: 'Reverse Bias', voltage: 30.0 }
+        ]
+      },
       lvdt: { key: 'displacement', values: [-10, -6, -3, 0, 3, 6, 10] },
       rtd: { key: 'temp', values: [30, 40, 50, 60, 70, 80, 90] },
       thermistor: { key: 'temp', values: [30, 40, 50, 60, 70, 80, 90] }
@@ -523,15 +538,20 @@
     const sweep = sweepPresets[exp.id];
     if (!sweep) return;
 
+    const totalSteps = sweep.steps ? sweep.steps.length : sweep.values.length;
     let stepIdx = 0;
     document.getElementById('btn-auto-reading').textContent = '⏹ Stop Auto';
 
     const takeStep = () => {
-      if (activeExpIdx === null || !st.controls.power || stepIdx >= sweep.values.length) {
+      if (activeExpIdx === null || !st.controls.power || stepIdx >= totalSteps) {
         stopAutoReading();
         return;
       }
-      st.controls[sweep.key] = sweep.values[stepIdx++];
+      if (sweep.steps) {
+        Object.assign(st.controls, sweep.steps[stepIdx++]);
+      } else {
+        st.controls[sweep.key] = sweep.values[stepIdx++];
+      }
       renderControlsAndProcedure();
       updateSimulation();
       const sim = exp.simulate({ ...st.controls, wired: true });
@@ -556,14 +576,39 @@
     const st = sessionState[activeExpIdx];
 
     const table = document.getElementById('live-data-table');
-    table.innerHTML = `
-      <thead><tr>${exp.tableColumns.map(c => `<th>${c}</th>`).join('')}</tr></thead>
-      <tbody>
-        ${st.rows.length
-          ? st.rows.map((r, i) => `<tr>${r.cells.map((c, ci) => `<td>${ci === 0 ? i + 1 : c}</td>`).join('')}</tr>`).join('')
-          : `<tr><td colspan="${exp.tableColumns.length}" style="color:#64748b;">No readings recorded yet.</td></tr>`}
-      </tbody>
-    `;
+    if (exp.id === 'pn_diode') {
+      const fwdRows = st.rows.filter(r => r.raw.bias === 'Forward');
+      const revRows = st.rows.filter(r => r.raw.bias === 'Reverse');
+      table.innerHTML = `
+        <thead>
+          <tr><th colspan="5" style="background:#dcfce7;color:#14532d;">FORWARD BIAS TABULAR COLUMN</th></tr>
+          <tr><th>S.No</th><th>Supply (V)</th><th>Vf (V)</th><th>If (mA)</th><th>Rdc (Ω)</th></tr>
+        </thead>
+        <tbody>
+          ${fwdRows.length
+            ? fwdRows.map((r, i) => `<tr><td>${i + 1}</td><td>${r.cells[2]}</td><td>${r.cells[3]}</td><td>${r.cells[4]}</td><td>${r.cells[5]}</td></tr>`).join('')
+            : `<tr><td colspan="5" style="color:#64748b;">No Forward Bias readings yet.</td></tr>`}
+        </tbody>
+        <thead>
+          <tr><th colspan="5" style="background:#dbeafe;color:#1e3a8a;">REVERSE BIAS TABULAR COLUMN</th></tr>
+          <tr><th>S.No</th><th>Supply (V)</th><th>Vr (V)</th><th>Ir (µA)</th><th>Rdc</th></tr>
+        </thead>
+        <tbody>
+          ${revRows.length
+            ? revRows.map((r, i) => `<tr><td>${i + 1}</td><td>${r.cells[2]}</td><td>${r.cells[3]}</td><td>${r.cells[4]}</td><td>${r.cells[5]}</td></tr>`).join('')
+            : `<tr><td colspan="5" style="color:#64748b;">No Reverse Bias readings yet.</td></tr>`}
+        </tbody>
+      `;
+    } else {
+      table.innerHTML = `
+        <thead><tr>${exp.tableColumns.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${st.rows.length
+            ? st.rows.map((r, i) => `<tr>${r.cells.map((c, ci) => `<td>${ci === 0 ? i + 1 : c}</td>`).join('')}</tr>`).join('')
+            : `<tr><td colspan="${exp.tableColumns.length}" style="color:#64748b;">No readings recorded yet.</td></tr>`}
+        </tbody>
+      `;
+    }
 
     const sel = document.getElementById('graph-selector');
     if (exp.graphs.length > 1) {
