@@ -55,21 +55,17 @@
     </div>
   </div>
 
-  <!-- Top-Left Step-by-Step Procedure Tab (Visible when inside a Desk) -->
+  <!-- Top-Left Compact Step-by-Step Procedure Tab (Visible when inside a Desk) -->
   <aside id="procedure-hud" class="procedure-hud hidden">
     <div class="hud-window-bar">
-      <span class="hud-window-title">Step-by-Step Procedure</span>
+      <span class="hud-window-title" id="proc-step-counter">Procedure — Step 1</span>
       <button id="btn-minimize-proc" class="hud-min-btn" title="Minimize / Maximize Procedure" aria-label="Minimize Procedure">— Minimize</button>
     </div>
     <div id="procedure-hud-body" class="procedure-hud-body">
-      <div id="proc-status-banner" class="proc-status-banner"></div>
-      <div class="proc-block">
-        <h4>Precautions</h4>
-        <ul id="top-precautions-list" class="top-precautions-list"></ul>
-      </div>
-      <div class="proc-block">
-        <h4>Procedure Steps</h4>
-        <ol id="top-procedure-list" class="procedure-steps-list"></ol>
+      <div id="proc-current-step-text" class="proc-current-step-text"></div>
+      <div class="proc-nav-row">
+        <button id="btn-prev-step" class="btn btn-secondary btn-sm">◀ Prev</button>
+        <button id="btn-next-step" class="btn btn-primary btn-sm">Next Step ▶</button>
       </div>
     </div>
   </aside>
