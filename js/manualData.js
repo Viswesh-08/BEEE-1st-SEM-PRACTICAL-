@@ -632,16 +632,53 @@ window.LAB_EXPERIMENTS = [
     graphs: [
       {
         id: "diode_vi",
-        label: "PN Junction V-I Characteristics",
+        label: "Combined V-I Characteristics (Model + Observed)",
         buildChart(rows) {
-          const pts = rows.map(r => r.raw).sort((a, b) => a.Vd - b.Vd);
+          const modelPts = [
+            { x: -30, y: -15 }, { x: -20, y: -9 }, { x: -10, y: -4.5 }, { x: 0, y: 0 },
+            { x: 0.4, y: 0.1 }, { x: 0.6, y: 0.5 }, { x: 0.7, y: 4.5 }, { x: 0.78, y: 15 }, { x: 0.85, y: 28 }
+          ];
+          const obsPts = rows.map(r => ({ x: r.raw.Vd, y: r.raw.Id })).sort((a, b) => a.x - b.x);
+          return {
+            type: "scatter",
+            data: {
+              datasets: [
+                { label: "Model V-I Curve", data: modelPts, showLine: true, borderColor: "#94a3b8", borderDash: [5, 4], pointRadius: 2, tension: 0.3 },
+                { label: "Observed V-I (If mA / -Ir)", data: obsPts, showLine: true, borderColor: "#dc2626", backgroundColor: "#dc2626", pointRadius: 4, tension: 0.25 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                x: { type: "linear", title: { display: true, text: "Diode Voltage V (V)  [Reverse −  |  + Forward]" } },
+                y: { title: { display: true, text: "Current  [−Ir (µA/100)  |  +If (mA)]" } }
+              }
+            }
+          };
+        }
+      },
+      {
+        id: "diode_fwd",
+        label: "Forward Bias (Vf vs If)",
+        buildChart(rows) {
+          const pts = rows.filter(r => r.raw.bias === "Forward").map(r => r.raw).sort((a, b) => a.Vd - b.Vd);
           return {
             type: "line",
-            data: {
-              labels: pts.map(p => `${p.Vd} V`),
-              datasets: [{ label: "Diode Current (mA / scaled µA)", data: pts.map(p => p.Id), borderColor: "#dc2626", tension: 0.3 }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, scales: { x: { title: { display: true, text: "Diode Voltage (V)" } }, y: { title: { display: true, text: "Current (mA)" } } } }
+            data: { labels: pts.map(p => `${p.Vd} V`), datasets: [{ label: "Forward Current If (mA)", data: pts.map(p => p.Id), borderColor: "#16a34a", tension: 0.3 }] },
+            options: { responsive: true, maintainAspectRatio: false, scales: { x: { title: { display: true, text: "Forward Voltage Vf (V)" } }, y: { title: { display: true, text: "Forward Current If (mA)" }, min: 0 } } }
+          };
+        }
+      },
+      {
+        id: "diode_rev",
+        label: "Reverse Bias (Vr vs Ir)",
+        buildChart(rows) {
+          const pts = rows.filter(r => r.raw.bias === "Reverse").map(r => ({ vr: Math.abs(r.raw.Vd), ir: Math.abs(r.raw.Id * 100) })).sort((a, b) => a.vr - b.vr);
+          return {
+            type: "line",
+            data: { labels: pts.map(p => `${p.vr} V`), datasets: [{ label: "Reverse Current Ir (µA)", data: pts.map(p => p.ir), borderColor: "#2563eb", tension: 0.3 }] },
+            options: { responsive: true, maintainAspectRatio: false, scales: { x: { title: { display: true, text: "Reverse Voltage Vr (V)" } }, y: { title: { display: true, text: "Reverse Current Ir (µA)" }, min: 0 } } }
           };
         }
       }
