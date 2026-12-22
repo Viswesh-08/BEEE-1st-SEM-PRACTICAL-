@@ -134,6 +134,7 @@ window.CircuitDiagram = (function () {
             ${seg(5, "340 225 L 340 135 L 358 135")}
             ${seg(6, "422 135 L 440 135 L 440 225")}
             ${seg(8, "495 225 L 495 135 L 513 135")}
+            <path d="M 577 135 L 595 135 L 595 225" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="4 4" />
 
             <!-- Components -->
             ${appCard(40, 165, 92, 165, "(0-30)V", "Regulated RPS", "#1e293b", "#ef4444", "#fca5a5")}
@@ -218,7 +219,10 @@ window.CircuitDiagram = (function () {
             ${zoneBox(456, 68, 248, 366, "DC MOTOR & BRAKE DRUM", "rgba(34,197,94,0.06)", "#4ade80")}
 
             <!-- Wires -->
-            ${seg(0, "52 108 L 122 108")}
+            <path d="M 52 350 L 52 395 L 122 395" fill="none" stroke="#e2e8f0" stroke-width="2.5" />
+            <line x1="592" y1="225" x2="610" y2="225" stroke="#94a3b8" stroke-width="5" />
+            <line x1="592" y1="245" x2="610" y2="245" stroke="#94a3b8" stroke-width="5" />
+            ${seg(0, "52 130 L 52 108 L 122 108")}
             ${seg(1, "122 108 L 195 108 L 195 182")}
             ${seg(2, "195 244 L 195 395 L 122 395")}
             ${seg(3, "122 108 L 265 108")}
@@ -246,7 +250,7 @@ window.CircuitDiagram = (function () {
             <text x="648" y="246" text-anchor="middle" font-size="9.5" fill="#fca5a5">S1 / S2</text>
 
             <!-- Terminals -->
-            ${T("dc_pos", 52, 108, "220V DC (+)")}
+            ${T("dc_pos", 52, 130, "220V DC (+)")}
             ${T("mcb_pos", 122, 108, "MCB (+)")}
             ${T("mcb_neg", 122, 395, "Supply (−)")}
             ${T("volt_pos", 195, 182, "Voltmeter (+)")}
@@ -277,19 +281,21 @@ window.CircuitDiagram = (function () {
             ${zoneBox(460, 68, 244, 366, "SECONDARY & LOAD", "rgba(56,189,248,0.07)", "#38bdf8")}
 
             <!-- Spacious Orthogonal Wires -->
-            ${seg(0, "48 110 L 100 110")}
-            ${seg(1, "100 110 L 152 110")}
-            ${seg(2, "152 110 L 235 110 L 235 205")}
-            ${seg(3, "235 268 L 235 395 L 402 395")}
-            ${seg(4, "152 110 L 268 110")}
+            <path d="M 48 350 L 48 395 L 235 395" fill="none" stroke="#e2e8f0" stroke-width="2.5" />
+            <line x1="155" y1="320" x2="155" y2="395" stroke="#e2e8f0" stroke-width="2.2" />
+            ${seg(0, "48 130 L 48 110 L 100 110")}
+            ${seg(1, "100 110 L 142 110 L 142 130")}
+            ${seg(2, "172 130 L 172 110 L 235 110 L 235 205")}
+            ${seg(3, "235 268 L 235 395 L 402 395 L 402 343")}
+            ${seg(4, "172 130 L 172 110 L 268 110")}
             ${seg(5, "334 110 L 352 110")}
-            ${seg(6, "436 110 L 436 155 L 402 155")}
-            ${seg(7, "376 172 L 376 395 L 402 395")}
+            ${seg(6, "436 110 L 436 155 L 402 155 L 402 168")}
+            ${seg(7, "376 154 L 376 395 L 402 395 L 402 343")}
             ${seg(8, "442 180 L 502 180 L 502 205")}
-            ${seg(9, "502 268 L 502 395 L 442 395")}
-            ${seg(10, "502 110 L 538 110")}
+            ${seg(9, "502 268 L 502 395 L 442 395 L 442 343")}
+            ${seg(10, "442 180 L 502 180 L 502 110 L 538 110")}
             ${seg(11, "604 110 L 652 110 L 652 165")}
-            ${seg(12, "652 305 L 652 395 L 502 395")}
+            ${seg(12, "652 305 L 652 395 L 442 395 L 442 343")}
 
             <!-- Components -->
             ${appCard(22, 130, 52, 220, "230V", "1-φ AC", "#1e293b", "#ef4444", "#fca5a5")}
@@ -304,17 +310,17 @@ window.CircuitDiagram = (function () {
             ${appCard(616, 165, 74, 140, "Resistive", "Load Bank", "#450a0a", "#ef4444", "#fecaca")}
 
             <!-- Terminals -->
-            ${T("ac_p", 48, 110, "230V AC (P)")}
+            ${T("ac_p", 48, 130, "230V AC (P)")}
             ${T("icdp_p", 100, 110, "ICDP (P)")}
-            ${T("variac_in", 142, 110, "Variac In")}
-            ${T("variac_out", 172, 110, "Variac Out")}
+            ${T("variac_in", 142, 130, "Variac In")}
+            ${T("variac_out", 172, 130, "Variac Out")}
             ${T("v1_pos", 235, 205, "Voltmeter V1 (+)")}
             ${T("v1_neg", 235, 268, "Voltmeter V1 (−)")}
             ${T("amm1_in", 268, 110, "A1 (+)")}
             ${T("amm1_out", 334, 110, "A1 (−)")}
             ${T("watt_m", 352, 110, "Wattmeter (M)")}
             ${T("watt_l", 436, 110, "Wattmeter (L)")}
-            ${T("watt_v", 376, 172, "Wattmeter (V)")}
+            ${T("watt_v", 376, 154, "Wattmeter (V)")}
             ${T("tx_p1", 402, 168, "Primary P1")}
             ${T("tx_p2", 402, 343, "Primary P2")}
             ${T("tx_s1", 442, 180, "Secondary S1")}
@@ -338,14 +344,18 @@ window.CircuitDiagram = (function () {
             ${zoneBox(474, 68, 230, 366, "1-Φ MOTOR & BRAKE DRUM", "rgba(34,197,94,0.06)", "#4ade80")}
 
             <!-- Spacious Wires -->
-            ${seg(0, "50 110 L 106 110")}
-            ${seg(1, "106 110 L 160 110")}
-            ${seg(2, "180 110 L 245 110 L 245 205")}
+            <path d="M 50 350 L 50 395 L 106 395" fill="none" stroke="#e2e8f0" stroke-width="2.5" />
+            <line x1="162" y1="320" x2="162" y2="395" stroke="#e2e8f0" stroke-width="2.2" />
+            <line x1="604" y1="225" x2="618" y2="225" stroke="#94a3b8" stroke-width="5" />
+            <line x1="604" y1="245" x2="618" y2="245" stroke="#94a3b8" stroke-width="5" />
+            ${seg(0, "50 130 L 50 110 L 106 110")}
+            ${seg(1, "106 110 L 150 110 L 150 130")}
+            ${seg(2, "180 130 L 180 110 L 245 110 L 245 205")}
             ${seg(3, "245 268 L 245 395 L 106 395")}
-            ${seg(4, "180 110 L 290 110")}
+            ${seg(4, "180 130 L 180 110 L 290 110")}
             ${seg(5, "356 110 L 376 110")}
             ${seg(6, "460 110 L 548 110 L 548 175")}
-            ${seg(7, "404 172 L 404 395 L 548 395")}
+            ${seg(7, "404 154 L 404 395 L 548 395 L 548 295")}
             ${seg(8, "548 295 L 548 395 L 245 395")}
 
             <!-- Components -->
@@ -363,18 +373,18 @@ window.CircuitDiagram = (function () {
             <text x="652" y="246" text-anchor="middle" font-size="9.5" fill="#fca5a5">S1 / S2</text>
 
             <!-- Terminals -->
-            ${T("ac_p", 50, 110, "230V AC (P)")}
+            ${T("ac_p", 50, 130, "230V AC (P)")}
             ${T("icdp_p", 106, 110, "ICDP (P)")}
             ${T("icdp_n", 106, 395, "Neutral (N)")}
-            ${T("variac_in", 156, 110, "Variac In")}
-            ${T("variac_out", 180, 110, "Variac Out")}
+            ${T("variac_in", 150, 130, "Variac In")}
+            ${T("variac_out", 180, 130, "Variac Out")}
             ${T("volt_pos", 245, 205, "Voltmeter (+)")}
             ${T("volt_neg", 245, 268, "Voltmeter (−)")}
             ${T("amm_in", 290, 110, "Ammeter (+)")}
             ${T("amm_out", 356, 110, "Ammeter (−)")}
             ${T("watt_m", 376, 110, "Wattmeter (M)")}
             ${T("watt_l", 460, 110, "Wattmeter (L)")}
-            ${T("watt_v", 404, 172, "Wattmeter (V)")}
+            ${T("watt_v", 404, 154, "Wattmeter (V)")}
             ${T("motor_a1", 548, 175, "Motor (A1)")}
             ${T("motor_a2", 548, 295, "Motor (A2)")}
           </svg>
@@ -427,6 +437,9 @@ window.CircuitDiagram = (function () {
             ${svgHeader("CHARACTERISTICS OF LVDT (ET-LVDT TRAINER)", "Oscillator  →  LVDT Coil (±10mm Core)  →  AC Amp  →  Sync Rectifier  →  DPM")}
             ${zoneBox(22, 74, 676, 350, "ET-LVDT TRAINER PCB BLOCK DIAGRAM", "rgba(16,185,129,0.08)", "#34d399")}
 
+            <line x1="415" y1="185" x2="435" y2="185" stroke="#94a3b8" stroke-width="2.5" />
+            <line x1="370" y1="225" x2="370" y2="270" stroke="#94a3b8" stroke-width="2" />
+            <line x1="470" y1="225" x2="470" y2="270" stroke="#94a3b8" stroke-width="2" />
             ${seg(0, "128 185 L 178 185")}
             ${seg(1, "272 185 L 325 185")}
             ${seg(2, "370 295 L 470 295")}
