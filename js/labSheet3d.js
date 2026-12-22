@@ -78,9 +78,34 @@ window.LabSheet3D = (function () {
 
     // PAGE 2: Tabular Column, Formula, Live Model Calculation
     const p2 = document.getElementById('sheet-page-2');
-    const rowHtml = rows.length
-      ? rows.map((r, i) => `<tr>${r.cells.map((c, ci) => `<td class="handwriting">${ci === 0 ? i + 1 : c}</td>`).join('')}</tr>`).join('')
-      : `<tr><td colspan="${exp.tableColumns.length}" style="color:#64748b;font-style:italic;">No readings recorded yet — run the experiment and click "+ Record Reading".</td></tr>`;
+    let tabularHtml = '';
+    if (exp.id === 'pn_diode') {
+      const fwd = rows.filter(r => r.raw.bias === 'Forward');
+      const rev = rows.filter(r => r.raw.bias === 'Reverse');
+      tabularHtml = `
+        <div class="record-section-title">FORWARD BIAS TABULAR COLUMN:</div>
+        <table class="record-table">
+          <thead><tr><th>S.No</th><th>Supply (V)</th><th>Vf (V)</th><th>If (mA)</th><th>Static R (Ω)</th></tr></thead>
+          <tbody>${fwd.length ? fwd.map((r, i) => `<tr><td class="handwriting">${i + 1}</td><td class="handwriting">${r.cells[2]}</td><td class="handwriting">${r.cells[3]}</td><td class="handwriting">${r.cells[4]}</td><td class="handwriting">${r.cells[5]}</td></tr>`).join('') : `<tr><td colspan="5" style="color:#64748b;">No Forward Bias readings yet.</td></tr>`}</tbody>
+        </table>
+        <div class="record-section-title">REVERSE BIAS TABULAR COLUMN:</div>
+        <table class="record-table">
+          <thead><tr><th>S.No</th><th>Supply (V)</th><th>Vr (V)</th><th>Ir (µA)</th><th>Reverse R</th></tr></thead>
+          <tbody>${rev.length ? rev.map((r, i) => `<tr><td class="handwriting">${i + 1}</td><td class="handwriting">${r.cells[2]}</td><td class="handwriting">${r.cells[3]}</td><td class="handwriting">${r.cells[4]}</td><td class="handwriting">${r.cells[5]}</td></tr>`).join('') : `<tr><td colspan="5" style="color:#64748b;">No Reverse Bias readings yet.</td></tr>`}</tbody>
+        </table>
+      `;
+    } else {
+      const rowHtml = rows.length
+        ? rows.map((r, i) => `<tr>${r.cells.map((c, ci) => `<td class="handwriting">${ci === 0 ? i + 1 : c}</td>`).join('')}</tr>`).join('')
+        : `<tr><td colspan="${exp.tableColumns.length}" style="color:#64748b;font-style:italic;">No readings recorded yet — run the experiment and click "+ Record Reading".</td></tr>`;
+      tabularHtml = `
+        <div class="record-section-title">TABULAR COLUMN:</div>
+        <table class="record-table">
+          <thead><tr>${exp.tableColumns.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+          <tbody>${rowHtml}</tbody>
+        </table>
+      `;
+    }
 
     let calcHtml = '<p class="record-p" style="color:#64748b;">Record at least 1 reading to generate the live Model Calculation from your observed values.</p>';
     if (rows.length > 0) {
@@ -98,11 +123,7 @@ window.LabSheet3D = (function () {
         <span>Ex. No: 0${exp.number}</span>
         <span>OBSERVATION &amp; CALCULATION</span>
       </div>
-      <div class="record-section-title">TABULAR COLUMN:</div>
-      <table class="record-table">
-        <thead><tr>${exp.tableColumns.map(c => `<th>${c}</th>`).join('')}</tr></thead>
-        <tbody>${rowHtml}</tbody>
-      </table>
+      ${tabularHtml}
 
       <div class="record-section-title">FORMULA:</div>
       ${exp.formulasHtml}
@@ -149,7 +170,7 @@ window.LabSheet3D = (function () {
     if (sheetChart) sheetChart.destroy();
     const ctx = document.getElementById('sheet-chart-canvas').getContext('2d');
     const gDef = exp.graphs[graphIdx] || exp.graphs[0];
-    if (rows.length > 0) {
+    if (rows.length > 0 || exp.id === 'pn_diode') {
       sheetChart = new Chart(ctx, gDef.buildChart(rows));
     } else {
       ctx.font = '13px sans-serif';
