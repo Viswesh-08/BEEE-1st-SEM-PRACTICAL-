@@ -33,6 +33,8 @@
   const btnMinimizeHud = document.getElementById('btn-minimize-hud');
   const procedureHud = document.getElementById('procedure-hud');
   const btnMinimizeProc = document.getElementById('btn-minimize-proc');
+  const circuitHud = document.getElementById('circuit-hud');
+  const btnMinimizeCircuit = document.getElementById('btn-minimize-circuit');
   const cameraPresets = document.getElementById('camera-presets');
 
   btnMinimizeHud.addEventListener('click', () => {
@@ -43,6 +45,11 @@
   btnMinimizeProc.addEventListener('click', () => {
     const isMin = procedureHud.classList.toggle('minimized');
     btnMinimizeProc.textContent = isMin ? '▢ Maximize' : '— Minimize';
+  });
+
+  btnMinimizeCircuit.addEventListener('click', () => {
+    const isMin = circuitHud.classList.toggle('minimized');
+    btnMinimizeCircuit.textContent = isMin ? '▢ Maximize' : '— Minimize';
   });
 
   // Initialize Classroom Cards & Top Quick Nav
@@ -140,6 +147,7 @@
     btnToggleSheet.classList.add('hidden');
     experimentHud.classList.add('hidden');
     procedureHud.classList.add('hidden');
+    circuitHud.classList.add('hidden');
     cameraPresets.classList.add('hidden');
     classroomBanner.classList.remove('hidden');
     headerTitle.textContent = 'BEEE 3D Practical Laboratory';
@@ -159,6 +167,7 @@
     classroomBanner.classList.add('hidden');
     experimentHud.classList.remove('hidden');
     procedureHud.classList.remove('hidden');
+    circuitHud.classList.remove('hidden');
     cameraPresets.classList.remove('hidden');
 
     document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === 'front'));
@@ -205,6 +214,30 @@
     }
     const nextPair = getNextUnwiredPair(exp, st);
     window.LabScene.highlightRecommendedTerminals(activeExpIdx, nextPair, selectedTerminal);
+    renderCircuitDiagram();
+  }
+
+  function renderCircuitDiagram() {
+    if (activeExpIdx === null) return;
+    const exp = EXPS[activeExpIdx];
+    const st = sessionState[activeExpIdx];
+    const nextPair = getNextUnwiredPair(exp, st);
+    const svgWrap = document.getElementById('circuit-diagram-svg');
+    svgWrap.innerHTML = window.CircuitDiagram.buildSVG(exp, st, nextPair);
+
+    svgWrap.querySelectorAll('.cd-wire-hit').forEach(hit => {
+      hit.addEventListener('click', () => {
+        const f = hit.dataset.from;
+        const t = hit.dataset.to;
+        const match = exp.wiring.find(w => w.from === f && w.to === t);
+        if (match && !st.wiredPairs.some(p => (p.from === f && p.to === t) || (p.from === t && p.to === f))) {
+          st.wiredPairs.push({ ...match });
+          window.LabScene.renderWires(activeExpIdx, st.wiredPairs);
+          renderWiringPanel();
+          updateSimulation();
+        }
+      });
+    });
   }
 
   function renderWiringPanel() {
@@ -233,6 +266,30 @@
     }).join('');
 
     window.LabScene.highlightRecommendedTerminals(activeExpIdx, nextPair, selectedTerminal);
+    renderCircuitDiagram();
+  }
+
+  function renderCircuitDiagram() {
+    if (activeExpIdx === null) return;
+    const exp = EXPS[activeExpIdx];
+    const st = sessionState[activeExpIdx];
+    const nextPair = getNextUnwiredPair(exp, st);
+    const svgWrap = document.getElementById('circuit-diagram-svg');
+    svgWrap.innerHTML = window.CircuitDiagram.buildSVG(exp, st, nextPair);
+
+    svgWrap.querySelectorAll('.cd-wire-hit').forEach(hit => {
+      hit.addEventListener('click', () => {
+        const f = hit.dataset.from;
+        const t = hit.dataset.to;
+        const match = exp.wiring.find(w => w.from === f && w.to === t);
+        if (match && !st.wiredPairs.some(p => (p.from === f && p.to === t) || (p.from === t && p.to === f))) {
+          st.wiredPairs.push({ ...match });
+          window.LabScene.renderWires(activeExpIdx, st.wiredPairs);
+          renderWiringPanel();
+          updateSimulation();
+        }
+      });
+    });
   }
 
   document.getElementById('btn-auto-wire').addEventListener('click', () => {
@@ -438,6 +495,7 @@
 
     window.LabScene.updateLiveDeskVisuals(activeExpIdx, sim, stateObj);
     updateTopProcedurePanel(exp, st);
+    renderCircuitDiagram();
   }
 
   // Record Reading into Tabular Column + Live Graph Update
