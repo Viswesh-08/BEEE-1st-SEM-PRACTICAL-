@@ -407,6 +407,7 @@ window.Apparatus3D = (function () {
         ctx.font = 'bold 20px sans-serif';
         ctx.fillText("DC 220V MCB", 140, 175);
         ctx.fillText("3-POINT STARTER", 360, 130);
+        ctx.fillText("+ V -", 550, 215);
         ctx.fillText("L     A     F", 340, 470);
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(880, 380, 42, 0, Math.PI * 2); ctx.stroke();
@@ -443,6 +444,8 @@ window.Apparatus3D = (function () {
       addTerminal(parentGroup, "starter_l", "Starter (L)", 0xdc2626, -0.36, 0.14, -0.29, 1, registry);
       addTerminal(parentGroup, "starter_a", "Starter (A)", 0xca8a04, -0.28, 0.14, -0.29, 1, registry);
       addTerminal(parentGroup, "starter_f", "Starter (F)", 0x2563eb, -0.20, 0.14, -0.29, 1, registry);
+      addTerminal(parentGroup, "volt_pos", "Voltmeter (+)", 0xdc2626, -0.06, 0.50, -0.29, 1, registry);
+      addTerminal(parentGroup, "volt_neg", "Voltmeter (−)", 0x1e293b, 0.02, 0.50, -0.29, 1, registry);
       addTerminal(parentGroup, "amm_a_pos", "Armature Ammeter (+)", 0xdc2626, 0.10, 0.50, -0.29, 1, registry);
       addTerminal(parentGroup, "amm_a_neg", "Armature Ammeter (−)", 0x1e293b, 0.18, 0.50, -0.29, 1, registry);
       addTerminal(parentGroup, "amm_f_pos", "Field Ammeter (+)", 0xdc2626, 0.30, 0.50, -0.29, 1, registry);
