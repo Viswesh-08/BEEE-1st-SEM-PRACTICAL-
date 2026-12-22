@@ -331,15 +331,14 @@ html, body {
   display: block;
 }
 
-/* Top-Left Step-by-Step Procedure Tab */
+/* Top-Left Compact Step-by-Step Procedure Tab */
 .procedure-hud {
   position: fixed;
-  top: 70px;
+  top: 66px;
   left: 14px;
-  width: 315px;
+  width: 360px;
   max-width: calc(100vw - 28px);
-  max-height: calc(100vh - 150px);
-  z-index: 15;
+  z-index: 16;
   background: var(--surface);
   backdrop-filter: blur(12px);
   border: 1px solid var(--border);
@@ -351,7 +350,6 @@ html, body {
 }
 
 .procedure-hud.minimized {
-  max-height: none;
   width: 240px;
 }
 
@@ -360,46 +358,36 @@ html, body {
 }
 
 .procedure-hud-body {
-  padding: 11px 13px;
-  overflow-y: auto;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
-.proc-status-banner {
-  font-size: 11.5px;
+.proc-current-step-text {
+  font-size: 12.5px;
   font-weight: 600;
-  padding: 7px 9px;
-  border-radius: 7px;
-  background: var(--accent-soft);
-  color: var(--accent-hover);
-  border: 1px solid #bfdbfe;
-}
-
-.proc-block h4 {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-main);
-  margin-bottom: 5px;
-}
-
-.top-precautions-list {
-  padding-left: 16px;
-  font-size: 11.5px;
   line-height: 1.4;
-  color: var(--warn);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  color: var(--text-main);
+  background: var(--accent-soft);
+  border: 1px solid #bfdbfe;
+  border-radius: 7px;
+  padding: 8px 10px;
 }
 
-/* Bottom-Left Live Interactive Circuit Diagram */
+.proc-nav-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Bottom-Left Large Interactive Circuit Diagram */
 .circuit-hud {
   position: fixed;
-  bottom: 60px;
+  top: 205px;
+  bottom: 58px;
   left: 14px;
-  width: 370px;
+  width: 520px;
   max-width: calc(100vw - 28px);
   z-index: 15;
   background: var(--surface);
@@ -413,6 +401,8 @@ html, body {
 }
 
 .circuit-hud.minimized {
+  top: auto;
+  bottom: 58px;
   width: 240px;
 }
 
@@ -421,19 +411,26 @@ html, body {
 }
 
 .circuit-hud-body {
-  padding: 8px 10px;
+  padding: 10px 12px;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  min-height: 0;
+}
+
+#circuit-diagram-svg {
+  flex: 1;
+  display: flex;
+  min-height: 0;
 }
 
 .cd-svg {
   width: 100%;
-  height: auto;
-  max-height: 195px;
+  height: 100%;
   background: #ffffff;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: 8px;
   display: block;
 }
 
