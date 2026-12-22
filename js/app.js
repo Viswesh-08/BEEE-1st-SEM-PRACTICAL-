@@ -14,7 +14,8 @@
       wiredPairs: [],
       controls: ctrlDefaults,
       rows: [],
-      graphIdx: 0
+      graphIdx: 0,
+      procStep: 0
     };
   });
 
@@ -223,14 +224,24 @@
     const st = sessionState[activeExpIdx];
     const nextPair = getNextUnwiredPair(exp, st);
     const svgWrap = document.getElementById('circuit-diagram-svg');
-    svgWrap.innerHTML = window.CircuitDiagram.buildSVG(exp, st, nextPair);
+    svgWrap.innerHTML = window.CircuitDiagram.buildSVG(exp, st, nextPair, selectedTerminal);
 
+    // 2-way terminal clicking directly on the Circuit Diagram
+    svgWrap.querySelectorAll('.cd-term-hit').forEach(node => {
+      node.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleTerminalClick(node.dataset.term, node.dataset.label);
+      });
+    });
+
+    // Direct wire-segment click on the Circuit Diagram
     svgWrap.querySelectorAll('.cd-wire-hit').forEach(hit => {
       hit.addEventListener('click', () => {
         const f = hit.dataset.from;
         const t = hit.dataset.to;
         const match = exp.wiring.find(w => w.from === f && w.to === t);
         if (match && !st.wiredPairs.some(p => (p.from === f && p.to === t) || (p.from === t && p.to === f))) {
+          selectedTerminal = null;
           st.wiredPairs.push({ ...match });
           window.LabScene.renderWires(activeExpIdx, st.wiredPairs);
           renderWiringPanel();
@@ -275,14 +286,24 @@
     const st = sessionState[activeExpIdx];
     const nextPair = getNextUnwiredPair(exp, st);
     const svgWrap = document.getElementById('circuit-diagram-svg');
-    svgWrap.innerHTML = window.CircuitDiagram.buildSVG(exp, st, nextPair);
+    svgWrap.innerHTML = window.CircuitDiagram.buildSVG(exp, st, nextPair, selectedTerminal);
 
+    // 2-way terminal clicking directly on the Circuit Diagram
+    svgWrap.querySelectorAll('.cd-term-hit').forEach(node => {
+      node.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleTerminalClick(node.dataset.term, node.dataset.label);
+      });
+    });
+
+    // Direct wire-segment click on the Circuit Diagram
     svgWrap.querySelectorAll('.cd-wire-hit').forEach(hit => {
       hit.addEventListener('click', () => {
         const f = hit.dataset.from;
         const t = hit.dataset.to;
         const match = exp.wiring.find(w => w.from === f && w.to === t);
         if (match && !st.wiredPairs.some(p => (p.from === f && p.to === t) || (p.from === t && p.to === f))) {
+          selectedTerminal = null;
           st.wiredPairs.push({ ...match });
           window.LabScene.renderWires(activeExpIdx, st.wiredPairs);
           renderWiringPanel();
@@ -425,29 +446,32 @@
   }
 
   function updateTopProcedurePanel(exp, st) {
-    const wired = isFullyWired(exp, st);
-    const powerOn = !!st.controls.power;
-    const hasReadings = st.rows.length > 0;
-
-    let activeStepIdx = 0;
-    let statusText = 'Step 1: Connect all circuit wires on the 3D workbench.';
-    if (wired && !powerOn) {
-      activeStepIdx = 1;
-      statusText = 'Step 2: Circuit wired! Switch ON the power supply / MCB.';
-    } else if (wired && powerOn && !hasReadings) {
-      activeStepIdx = 2;
-      statusText = 'Step 3: Vary controls & click "+ Record Reading" (or Auto Reading).';
-    } else if (wired && powerOn && hasReadings) {
-      activeStepIdx = Math.min(exp.procedure.length - 1, 3 + Math.min(2, st.rows.length - 1));
-      statusText = `Recorded ${st.rows.length} reading(s). Check Table & Graph or 3D Lab Sheet.`;
-    }
-
-    document.getElementById('proc-status-banner').textContent = statusText;
-    document.getElementById('top-precautions-list').innerHTML = exp.precautions.map(p => `<li>${p}</li>`).join('');
-    document.getElementById('top-procedure-list').innerHTML = exp.procedure.map((step, i) => `
-      <li class="${i === activeStepIdx ? 'active-step' : ''}">${step}</li>
-    `).join('');
+    const idx = st.procStep || 0;
+    const total = exp.procedure.length;
+    document.getElementById('proc-step-counter').textContent = `Procedure — Step ${idx + 1} of ${total}`;
+    document.getElementById('proc-current-step-text').textContent = `${idx + 1}. ${exp.procedure[idx]}`;
+    document.getElementById('btn-prev-step').disabled = idx === 0;
+    document.getElementById('btn-next-step').disabled = idx >= total - 1;
   }
+
+  document.getElementById('btn-prev-step').addEventListener('click', () => {
+    if (activeExpIdx === null) return;
+    const st = sessionState[activeExpIdx];
+    if (st.procStep > 0) {
+      st.procStep--;
+      updateTopProcedurePanel(EXPS[activeExpIdx], st);
+    }
+  });
+
+  document.getElementById('btn-next-step').addEventListener('click', () => {
+    if (activeExpIdx === null) return;
+    const exp = EXPS[activeExpIdx];
+    const st = sessionState[activeExpIdx];
+    if (st.procStep < exp.procedure.length - 1) {
+      st.procStep++;
+      updateTopProcedurePanel(exp, st);
+    }
+  });
 
   function isFullyWired(exp, st) {
     return exp.wiring.every(w =>
