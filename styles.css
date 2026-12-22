@@ -331,63 +331,13 @@ html, body {
   display: block;
 }
 
-/* Top-Left Compact Step-by-Step Procedure Tab */
-.procedure-hud {
-  position: fixed;
-  top: 66px;
-  left: 14px;
-  width: 360px;
-  max-width: calc(100vw - 28px);
-  z-index: 16;
-  background: var(--surface);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.procedure-hud.minimized {
-  width: 240px;
-}
-
-.procedure-hud.minimized .procedure-hud-body {
-  display: none !important;
-}
-
-.procedure-hud-body {
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.proc-current-step-text {
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--text-main);
-  background: var(--accent-soft);
-  border: 1px solid #bfdbfe;
-  border-radius: 7px;
-  padding: 8px 10px;
-}
-
-.proc-nav-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-/* Bottom-Left Large Interactive Circuit Diagram */
+/* Left Large Interactive Circuit Diagram */
 .circuit-hud {
   position: fixed;
-  top: 205px;
+  top: 70px;
   bottom: 58px;
   left: 14px;
-  width: 520px;
+  width: 540px;
   max-width: calc(100vw - 28px);
   z-index: 15;
   background: var(--surface);
@@ -428,8 +378,7 @@ html, body {
 .cd-svg {
   width: 100%;
   height: 100%;
-  background: #ffffff;
-  border: 1px solid var(--border);
+  border: 1px solid #334155;
   border-radius: 8px;
   display: block;
 }
