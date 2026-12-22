@@ -548,6 +548,8 @@ window.Apparatus3D = (function () {
       addTerminal(parentGroup, "icdp_p", "ICDP Switch (P)", 0xdc2626, -0.56, 0.45, -0.29, 2, registry);
       addTerminal(parentGroup, "variac_in", "Variac In", 0xdc2626, -0.56, 0.06, 0.28, 2, registry);
       addTerminal(parentGroup, "variac_out", "Variac Out", 0xea580c, -0.40, 0.06, 0.28, 2, registry);
+      addTerminal(parentGroup, "v1_pos", "Voltmeter V1 (+)", 0xdc2626, -0.06, 0.50, -0.29, 2, registry);
+      addTerminal(parentGroup, "v1_neg", "Voltmeter V1 (−)", 0x1e293b, 0.02, 0.50, -0.29, 2, registry);
       addTerminal(parentGroup, "amm1_in", "A1 (+)", 0xdc2626, 0.14, 0.50, -0.29, 2, registry);
       addTerminal(parentGroup, "amm1_out", "A1 (−)", 0x1e293b, 0.22, 0.50, -0.29, 2, registry);
       addTerminal(parentGroup, "watt_m", "Wattmeter (M)", 0xca8a04, -0.05, 0.04, 0.26, 2, registry);
@@ -557,6 +559,8 @@ window.Apparatus3D = (function () {
       addTerminal(parentGroup, "tx_p2", "Transformer P2", 0x1e293b, 0.08, 0.18, -0.29, 2, registry);
       addTerminal(parentGroup, "tx_s1", "Transformer S1", 0x2563eb, 0.30, 0.34, -0.29, 2, registry);
       addTerminal(parentGroup, "tx_s2", "Transformer S2", 0x1e293b, 0.30, 0.18, -0.29, 2, registry);
+      addTerminal(parentGroup, "v2_pos", "Voltmeter V2 (+)", 0x2563eb, 0.30, 0.50, -0.29, 2, registry);
+      addTerminal(parentGroup, "v2_neg", "Voltmeter V2 (−)", 0x1e293b, 0.38, 0.50, -0.29, 2, registry);
       addTerminal(parentGroup, "amm2_in", "A2 (+)", 0x2563eb, 0.45, 0.50, -0.29, 2, registry);
       addTerminal(parentGroup, "amm2_out", "A2 (−)", 0x1e293b, 0.53, 0.50, -0.29, 2, registry);
       addTerminal(parentGroup, "load_in", "Load In", 0x2563eb, 0.38, 0.06, 0.28, 2, registry);
@@ -618,6 +622,8 @@ window.Apparatus3D = (function () {
       addTerminal(parentGroup, "icdp_n", "Neutral (N)", 0x1e293b, -0.46, 0.18, -0.29, 3, registry);
       addTerminal(parentGroup, "variac_in", "Variac In", 0xdc2626, -0.58, 0.06, 0.30, 3, registry);
       addTerminal(parentGroup, "variac_out", "Variac Out", 0xea580c, -0.42, 0.06, 0.30, 3, registry);
+      addTerminal(parentGroup, "volt_pos", "Voltmeter (+)", 0xdc2626, -0.02, 0.50, -0.29, 3, registry);
+      addTerminal(parentGroup, "volt_neg", "Voltmeter (−)", 0x1e293b, 0.06, 0.50, -0.29, 3, registry);
       addTerminal(parentGroup, "amm_in", "Ammeter (+)", 0xdc2626, 0.24, 0.50, -0.29, 3, registry);
       addTerminal(parentGroup, "amm_out", "Ammeter (−)", 0x1e293b, 0.32, 0.50, -0.29, 3, registry);
       addTerminal(parentGroup, "watt_m", "Wattmeter (M)", 0xca8a04, -0.21, 0.04, 0.26, 3, registry);
