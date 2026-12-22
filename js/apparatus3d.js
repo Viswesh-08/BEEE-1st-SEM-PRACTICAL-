@@ -456,17 +456,73 @@ window.Apparatus3D = (function () {
       addTerminal(parentGroup, "motor_a2", "Motor Armature (A2)", 0xca8a04, 0.42, 0.18, -0.29, 1, registry);
 
       const rheoGrp = new THREE.Group();
-      rheoGrp.position.set(-0.36, 0.08, 0.18);
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.46, 20), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.45 }));
+      rheoGrp.position.set(-0.36, 0.09, 0.17);
+      // Detailed wirewound texture on tubular rheostat
+      const coilTex = makeCanvasTexture(512, 128, (ctx, w, h) => {
+        ctx.fillStyle = '#14532d';
+        ctx.fillRect(0, 0, w, h);
+        // Porcelain & dense nichrome wire windings
+        ctx.fillStyle = '#166534';
+        ctx.fillRect(28, 0, w - 56, h);
+        for (let x = 32; x < w - 32; x += 6) {
+          ctx.fillStyle = x % 12 === 0 ? '#cbd5e1' : '#64748b';
+          ctx.fillRect(x, 0, 3, h);
+        }
+        // Green enameled end collars
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(0, 0, 28, h);
+        ctx.fillRect(w - 28, 0, 28, h);
+      });
+      const tube = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.055, 0.44, 24),
+        new THREE.MeshStandardMaterial({ map: coilTex, roughness: 0.4, metalness: 0.35 })
+      );
       tube.rotation.z = Math.PI / 2;
+      tube.castShadow = true;
       rheoGrp.add(tube);
-      const slider = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.07), matMetalDark());
-      slider.position.y = 0.07;
+
+      // Cast-iron end brackets / feet
+      [-0.22, 0.22].forEach(bx => {
+        const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.13), matMetalDark());
+        bracket.position.set(bx, -0.02, 0);
+        bracket.castShadow = true;
+        rheoGrp.add(bracket);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.16), matMetalDark());
+        foot.position.set(bx, -0.08, 0);
+        rheoGrp.add(foot);
+      });
+
+      // Top chrome guide rod
+      const guideRod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.46, 12), matChrome());
+      guideRod.rotation.z = Math.PI / 2;
+      guideRod.position.y = 0.085;
+      rheoGrp.add(guideRod);
+
+      // Sliding contact carriage + knurled bakelite knob
+      const slider = new THREE.Group();
+      slider.position.y = 0.085;
+      const carriage = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.035, 0.05), matMetalDark());
+      slider.add(carriage);
+      const sliderKnob = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.04, 16), matMetalDark());
+      sliderKnob.position.y = 0.035;
+      slider.add(sliderKnob);
+      const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.035, 0.02), matChrome());
+      wiper.position.y = -0.025;
+      slider.add(wiper);
       rheoGrp.add(slider);
-      tagApparatus(rheoGrp, 1, "Field Rheostat (300 Ω / 1.5 A)", "Wirewound tubular rheostat");
+
+      // External front binding-post mounts so terminals sit completely outside the rheostat body
+      const postLeft = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.04, 0.06), matMetalDark());
+      postLeft.position.set(-0.22, -0.05, 0.085);
+      rheoGrp.add(postLeft);
+      const postRight = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.04, 0.06), matMetalDark());
+      postRight.position.set(0.22, -0.05, 0.085);
+      rheoGrp.add(postRight);
+
+      tagApparatus(rheoGrp, 1, "Field Rheostat (300 Ω / 1.5 A)", "Wirewound tubular rheostat with external binding posts & sliding contact");
       parentGroup.add(rheoGrp);
-      addTerminal(parentGroup, "rheo_in", "Rheostat In", 0x2563eb, -0.56, 0.06, 0.18, 1, registry);
-      addTerminal(parentGroup, "rheo_out", "Rheostat Out", 0x2563eb, -0.16, 0.06, 0.18, 1, registry);
+      addTerminal(parentGroup, "rheo_in", "Rheostat In", 0x2563eb, -0.58, 0.06, 0.27, 1, registry);
+      addTerminal(parentGroup, "rheo_out", "Rheostat Out", 0x2563eb, -0.14, 0.06, 0.27, 1, registry);
 
       const motorRig = createBrakeDrumRig(1, "DC Shunt Motor + Brake Drum");
       motorRig.position.set(0.36, 0, 0.14);
