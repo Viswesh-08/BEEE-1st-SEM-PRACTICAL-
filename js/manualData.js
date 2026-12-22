@@ -306,10 +306,14 @@ window.LAB_EXPERIMENTS = [
     wiring: [
       { from: "ac_p", to: "icdp_p", label: "230V AC Phase → ICDP Switch (P)", color: "#dc2626" },
       { from: "icdp_p", to: "variac_in", label: "ICDP → Auto Transformer Input", color: "#dc2626" },
+      { from: "variac_out", to: "v1_pos", label: "Variac Output → Primary Voltmeter V1 (+)", color: "#dc2626" },
+      { from: "v1_neg", to: "tx_p2", label: "Primary Voltmeter V1 (−) → Primary (P2)", color: "#1e293b" },
       { from: "variac_out", to: "amm1_in", label: "Variac Output → Primary Ammeter (A1)", color: "#ea580c" },
       { from: "amm1_out", to: "watt_m", label: "Ammeter A1 → Wattmeter (M) [M-C shorted]", color: "#ca8a04" },
       { from: "watt_l", to: "tx_p1", label: "Wattmeter (L) → Transformer Primary (P1)", color: "#ca8a04" },
       { from: "watt_v", to: "tx_p2", label: "Wattmeter (V) → Transformer Primary (P2)", color: "#1e293b" },
+      { from: "tx_s1", to: "v2_pos", label: "Transformer Secondary (S1) → Voltmeter V2 (+)", color: "#2563eb" },
+      { from: "v2_neg", to: "tx_s2", label: "Voltmeter V2 (−) → Secondary (S2)", color: "#1e293b" },
       { from: "tx_s1", to: "amm2_in", label: "Transformer Secondary (S1) → Secondary Ammeter (A2)", color: "#2563eb" },
       { from: "amm2_out", to: "load_in", label: "Ammeter A2 → Resistive Load", color: "#2563eb" },
       { from: "load_out", to: "tx_s2", label: "Resistive Load Return → Secondary (S2)", color: "#1e293b" }
@@ -429,6 +433,8 @@ window.LAB_EXPERIMENTS = [
     wiring: [
       { from: "ac_p", to: "icdp_p", label: "230V 1φ AC (P) → ICDP Switch", color: "#dc2626" },
       { from: "icdp_p", to: "variac_in", label: "ICDP → Auto Transformer", color: "#dc2626" },
+      { from: "variac_out", to: "volt_pos", label: "Variac Output → Voltmeter (0-300V) +", color: "#dc2626" },
+      { from: "volt_neg", to: "icdp_n", label: "Voltmeter (0-300V) − → Neutral (N)", color: "#1e293b" },
       { from: "variac_out", to: "amm_in", label: "Variac → Ammeter (A)", color: "#ea580c" },
       { from: "amm_out", to: "watt_m", label: "Ammeter → Wattmeter (M) [M-C shorted]", color: "#ca8a04" },
       { from: "watt_l", to: "motor_a1", label: "Wattmeter (L) → Motor Main/Aux (A1)", color: "#2563eb" },
