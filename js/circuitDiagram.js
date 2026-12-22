@@ -27,7 +27,8 @@ window.CircuitDiagram = (function () {
   }
 
   function wireSeg(w, pts, isConnected, isNext, isPowered) {
-    const stroke = isConnected ? w.color : isNext ? '#38bdf8' : '#475569';
+    const visibleColor = w.color === '#1e293b' ? '#e2e8f0' : w.color;
+    const stroke = isConnected ? visibleColor : isNext ? '#38bdf8' : '#64748b';
     const width = isConnected ? 4.5 : isNext ? 3.5 : 2.2;
     const dash = isConnected ? (isPowered ? '10 6' : 'none') : isNext ? '6 5' : '4 5';
     const cls = `cd-wire ${isConnected ? 'connected' : ''} ${isNext ? 'next' : ''} ${isConnected && isPowered ? 'energized' : ''}`;
