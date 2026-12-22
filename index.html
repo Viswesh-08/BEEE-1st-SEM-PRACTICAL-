@@ -171,6 +171,22 @@
     </div>
   </aside>
 
+  <!-- Bottom-Left Live Interactive Circuit Diagram (Visible when inside a Desk) -->
+  <aside id="circuit-hud" class="circuit-hud hidden">
+    <div class="hud-window-bar">
+      <span class="hud-window-title">Live Circuit Diagram</span>
+      <button id="btn-minimize-circuit" class="hud-min-btn" title="Minimize / Maximize Circuit Diagram">— Minimize</button>
+    </div>
+    <div id="circuit-hud-body" class="circuit-hud-body">
+      <div id="circuit-diagram-svg"></div>
+      <div class="circuit-legend">
+        <span><i class="leg-dot" style="background:#0284c7"></i>Next</span>
+        <span><i class="leg-dot" style="background:#16a34a"></i>Connected</span>
+        <span style="margin-left:auto;color:#64748b;">Click wire to connect</span>
+      </div>
+    </div>
+  </aside>
+
   <!-- Corner Camera Presets (Visible inside a Desk) -->
   <div id="camera-presets" class="camera-presets hidden">
     <span class="presets-label">Inspect Corner:</span>
@@ -219,6 +235,7 @@
   <script src="lib/OrbitControls.js"></script>
   <script src="lib/chart.umd.min.js"></script>
   <script src="js/manualData.js"></script>
+  <script src="js/circuitDiagram.js"></script>
   <script src="js/apparatus3d.js"></script>
   <script src="js/sceneCore.js"></script>
   <script src="js/labSheet3d.js"></script>
