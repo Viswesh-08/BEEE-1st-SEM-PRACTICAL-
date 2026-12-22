@@ -331,13 +331,13 @@ html, body {
   display: block;
 }
 
-/* Left Large Interactive Circuit Diagram */
+/* Left Interactive Circuit Diagram */
 .circuit-hud {
   position: fixed;
   top: 70px;
-  bottom: 58px;
   left: 14px;
-  width: 540px;
+  width: clamp(330px, 27vw, 405px);
+  height: min(370px, calc(100vh - 145px));
   max-width: calc(100vw - 28px);
   z-index: 15;
   background: var(--surface);
@@ -351,8 +351,7 @@ html, body {
 }
 
 .circuit-hud.minimized {
-  top: auto;
-  bottom: 58px;
+  height: auto;
   width: 240px;
 }
 
@@ -424,7 +423,7 @@ html, body {
   top: 70px;
   right: 14px;
   bottom: 14px;
-  width: 420px;
+  width: clamp(315px, 26vw, 370px);
   max-width: calc(100vw - 28px);
   z-index: 15;
   background: var(--surface);
