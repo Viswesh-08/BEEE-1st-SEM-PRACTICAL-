@@ -1,38 +1,47 @@
-/* Interactive Live SVG Circuit Diagrams for all 8 BEEE Experiments */
+/* Large, Spacious, Interactive 2-Way SVG Circuit Diagrams for all 8 BEEE Experiments */
 window.CircuitDiagram = (function () {
-  function wireSeg(w, x1, y1, x2, y2, pts, isConnected, isNext, isPowered) {
-    const d = pts ? `M ${pts}` : `M ${x1} ${y1} L ${x2} ${y2}`;
-    const stroke = isConnected ? w.color : isNext ? '#0284c7' : '#94a3b8';
-    const width = isConnected ? 3.4 : isNext ? 2.8 : 1.6;
-    const dash = isConnected ? (isPowered ? '8 5' : 'none') : isNext ? '5 4' : '3 3';
+  function wireSeg(w, pts, isConnected, isNext, isPowered) {
+    const stroke = isConnected ? w.color : isNext ? '#0284c7' : '#cbd5e1';
+    const width = isConnected ? 4.2 : isNext ? 3.2 : 2.2;
+    const dash = isConnected ? (isPowered ? '10 6' : 'none') : isNext ? '6 4' : '4 4';
     const cls = `cd-wire ${isConnected ? 'connected' : ''} ${isNext ? 'next' : ''} ${isConnected && isPowered ? 'energized' : ''}`;
     return `
-      <path d="${d}" fill="none" stroke="transparent" stroke-width="12" class="cd-wire-hit" data-from="${w.from}" data-to="${w.to}" style="cursor:pointer;">
-        <title>${w.label}</title>
+      <path d="M ${pts}" fill="none" stroke="transparent" stroke-width="14" class="cd-wire-hit" data-from="${w.from}" data-to="${w.to}" style="cursor:pointer;">
+        <title>Click to connect: ${w.label}</title>
       </path>
-      <path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-dasharray="${dash}" stroke-linecap="round" stroke-linejoin="round" class="${cls}" pointer-events="none" />
+      <path d="M ${pts}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-dasharray="${dash}" stroke-linecap="round" stroke-linejoin="round" class="${cls}" pointer-events="none" />
     `;
   }
 
-  function nodeDot(x, y, label, active) {
+  function termNode(id, x, y, label, selectedTerm, nextPair) {
+    const isSel = selectedTerm === id;
+    const isNext = nextPair && (nextPair.from === id || nextPair.to === id);
+    const fill = isSel ? '#22c55e' : isNext ? '#0284c7' : '#1e293b';
+    const r = isSel || isNext ? 7 : 5.5;
     return `
-      <circle cx="${x}" cy="${y}" r="4.5" fill="${active ? '#22c55e' : '#1e293b'}" stroke="#ffffff" stroke-width="1.5" />
-      ${label ? `<text x="${x}" y="${y - 8}" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a">${label}</text>` : ''}
+      <g class="cd-term-hit" data-term="${id}" data-label="${label}" style="cursor:pointer;">
+        <circle cx="${x}" cy="${y}" r="14" fill="transparent" />
+        ${isSel || isNext ? `<circle cx="${x}" cy="${y}" r="10.5" fill="none" stroke="${fill}" stroke-width="2" opacity="0.6" />` : ''}
+        <circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#ffffff" stroke-width="2" />
+        <title>Terminal: ${label} (Click to wire)</title>
+      </g>
     `;
   }
 
-  function meterCircle(cx, cy, letter, sub) {
+  function meter(cx, cy, letter, sub, range) {
     return `
-      <circle cx="${cx}" cy="${cy}" r="14" fill="#ffffff" stroke="#0f172a" stroke-width="2" />
-      <text x="${cx}" cy="${cy + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">${letter}</text>
-      ${sub ? `<text x="${cx}" y="${cy + 24}" text-anchor="middle" font-size="8.5" fill="#475569">${sub}</text>` : ''}
+      <circle cx="${cx}" cy="${cy}" r="22" fill="#ffffff" stroke="#0f172a" stroke-width="2.2" />
+      <text x="${cx}" y="${cy + 5}" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">${letter}</text>
+      ${sub ? `<text x="${cx}" y="${cy + 34}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${sub}</text>` : ''}
+      ${range ? `<text x="${cx}" y="${cy + 46}" text-anchor="middle" font-size="9.5" fill="#475569">${range}</text>` : ''}
     `;
   }
 
-  function resistorBox(x, y, w, h, label) {
+  function box(x, y, w, h, title, sub = '', fill = '#fef3c7') {
     return `
-      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#fef3c7" stroke="#0f172a" stroke-width="1.8" />
-      <text x="${x + w / 2}" y="${y + h / 2 + 3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a">${label}</text>
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${fill}" stroke="#0f172a" stroke-width="2" />
+      <text x="${x + w / 2}" y="${y + (sub ? h / 2 - 2 : h / 2 + 4)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">${title}</text>
+      ${sub ? `<text x="${x + w / 2}" y="${y + h / 2 + 12}" text-anchor="middle" font-size="9.5" fill="#334155">${sub}</text>` : ''}
     `;
   }
 
@@ -40,213 +49,314 @@ window.CircuitDiagram = (function () {
     return st.wiredPairs.some(p => (p.from === w.from && p.to === w.to) || (p.from === w.to && p.to === w.from));
   }
 
-  function buildSVG(exp, st, nextPair) {
+  function buildSVG(exp, st, nextPair, selectedTerm) {
     const on = !!st.controls.power;
-    const W = (idx) => exp.wiring[idx];
     const seg = (idx, pts) => {
-      const w = W(idx);
+      const w = exp.wiring[idx];
       if (!w) return '';
       const done = isWireDone(st, w);
       const next = nextPair && nextPair.from === w.from && nextPair.to === w.to;
-      return wireSeg(w, 0, 0, 0, 0, pts, done, next, on);
+      return wireSeg(w, pts, done, next, on);
     };
+    const T = (id, x, y, lbl) => termNode(id, x, y, lbl, selectedTerm, nextPair);
 
     if (exp.id === 'kirchhoff') {
       return `
-        <svg viewBox="0 0 360 190" class="cd-svg">
-          <!-- RPS -->
-          <line x1="35" y1="60" x2="35" y2="140" stroke="#0f172a" stroke-width="2" />
-          <line x1="23" y1="88" x2="47" y2="88" stroke="#0f172a" stroke-width="3" />
-          <line x1="28" y1="100" x2="42" y2="100" stroke="#0f172a" stroke-width="2" />
-          <text x="35" y="156" text-anchor="middle" font-size="9" font-weight="700">(0-30)V RPS</text>
+        <svg viewBox="0 0 600 320" class="cd-svg">
+          <text x="300" y="22" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">KIRCHHOFF'S LAW CIRCUIT (KCL / KVL)</text>
           <!-- Wires -->
-          ${seg(0, "35 60 L 35 38 L 80 38")}
-          ${seg(1, "132 38 L 160 38")}
-          ${seg(2, "188 38 L 220 38")}
-          ${seg(3, "220 38 L 220 62")}
-          ${seg(4, "220 100 L 220 116")}
-          ${seg(5, "220 38 L 305 38 L 305 62")}
-          ${seg(6, "305 100 L 305 116")}
-          ${seg(7, "220 144 L 220 164 L 35 164 L 35 140")}
-          ${seg(8, "305 144 L 305 164 L 220 164")}
+          ${seg(0, "65 95 L 65 65 L 145 65")}
+          ${seg(1, "230 65 L 278 65")}
+          ${seg(2, "322 65 L 380 65")}
+          ${seg(3, "380 65 L 380 110")}
+          ${seg(4, "380 170 L 380 205")}
+          ${seg(5, "380 65 L 515 65 L 515 110")}
+          ${seg(6, "515 170 L 515 205")}
+          ${seg(7, "380 249 L 380 282 L 65 282 L 65 225")}
+          ${seg(8, "515 249 L 515 282 L 380 282")}
           <!-- Components -->
-          ${resistorBox(80, 29, 52, 18, "330 Ω")}
-          ${meterCircle(174, 38, "A", "I1")}
-          ${resistorBox(198, 62, 44, 38, "220 Ω")}
-          ${meterCircle(220, 130, "A", "I2")}
-          ${resistorBox(283, 62, 44, 38, "220 Ω")}
-          ${meterCircle(305, 130, "A", "I3")}
-          ${nodeDot(220, 38, "A", true)}
+          ${box(25, 95, 80, 130, "(0-30)V", "Regulated RPS", "#e0f2fe")}
+          ${box(145, 45, 85, 40, "330 Ω", "Resistor")}
+          ${meter(300, 65, "A", "I1", "0-50 mA")}
+          ${box(340, 110, 80, 60, "220 Ω", "Branch 1")}
+          ${meter(380, 227, "A", "I2", "0-50 mA")}
+          ${box(475, 110, 80, 60, "220 Ω", "Branch 2")}
+          ${meter(515, 227, "A", "I3", "0-50 mA")}
+          <!-- Clickable Terminal Nodes -->
+          ${T("rps_pos", 65, 95, "RPS (+)")}
+          ${T("rps_neg", 65, 225, "RPS (−)")}
+          ${T("r330_in", 145, 65, "330Ω In")}
+          ${T("r330_out", 230, 65, "330Ω Out")}
+          ${T("amm1_pos", 278, 65, "Ammeter I1 (+)")}
+          ${T("amm1_neg", 322, 65, "Ammeter I1 (−)")}
+          ${T("node_a", 380, 65, "Junction Node A")}
+          ${T("r220a_in", 380, 110, "220Ω (1) In")}
+          ${T("r220a_out", 380, 170, "220Ω (1) Out")}
+          ${T("amm2_pos", 380, 205, "Ammeter I2 (+)")}
+          ${T("amm2_neg", 380, 249, "Ammeter I2 (−)")}
+          ${T("r220b_in", 515, 110, "220Ω (2) In")}
+          ${T("r220b_out", 515, 170, "220Ω (2) Out")}
+          ${T("amm3_pos", 515, 205, "Ammeter I3 (+)")}
+          ${T("amm3_neg", 515, 249, "Ammeter I3 (−)")}
         </svg>
       `;
     }
 
     if (exp.id === 'dc_shunt') {
       return `
-        <svg viewBox="0 0 380 205" class="cd-svg">
-          <text x="26" y="102" text-anchor="middle" font-size="9" font-weight="700">220V DC</text>
-          <!-- Wires matching manual circuit -->
-          ${seg(0, "26 42 L 70 42")}
-          ${seg(1, "86 42 L 86 85")}
-          ${seg(2, "86 113 L 86 175 L 26 175")}
-          ${seg(3, "86 42 L 150 42")}
-          ${seg(4, "202 42 L 245 42")}
-          ${seg(5, "273 42 L 305 42 L 305 74")}
-          ${seg(6, "176 54 L 176 80")}
-          ${seg(7, "176 118 L 176 132 L 210 132")}
-          ${seg(8, "210 132 L 210 154")}
-          ${seg(9, "210 175 L 86 175")}
-          ${seg(10, "305 124 L 305 175 L 210 175")}
+        <svg viewBox="0 0 600 330" class="cd-svg">
+          <text x="300" y="22" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">LOAD TEST ON DC SHUNT MOTOR</text>
+          <!-- Wires -->
+          ${seg(0, "45 70 L 105 70")}
+          ${seg(1, "135 70 L 165 70 L 165 140")}
+          ${seg(2, "165 184 L 165 288 L 105 288")}
+          ${seg(3, "135 70 L 240 70")}
+          ${seg(4, "335 70 L 390 70")}
+          ${seg(5, "434 70 L 490 70 L 490 135")}
+          ${seg(6, "287 98 L 287 132")}
+          ${seg(7, "287 190 L 287 205 L 355 205 L 355 150")}
+          ${seg(8, "355 215 L 355 232")}
+          ${seg(9, "355 276 L 355 288 L 165 288")}
+          ${seg(10, "490 215 L 490 288 L 355 288")}
           <!-- Components -->
-          <rect x="44" y="34" width="24" height="16" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5" />
-          <text x="56" y="45" text-anchor="middle" font-size="8" font-weight="700">MCB</text>
-          ${meterCircle(86, 99, "V", "0-300V")}
-          <rect x="148" y="26" width="58" height="28" rx="3" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.8" />
-          <text x="177" y="39" text-anchor="middle" font-size="8" font-weight="700">3-Pt Starter</text>
-          <text x="177" y="49" text-anchor="middle" font-size="8">L   F   A</text>
-          ${resistorBox(154, 80, 44, 38, "Rheo")}
-          ${resistorBox(194, 114, 32, 34, "F1-F2")}
-          ${meterCircle(210, 165, "A", "If")}
-          ${meterCircle(259, 42, "A", "Ia")}
-          ${meterCircle(305, 99, "M", "A1-A2")}
-          <circle cx="348" cy="99" r="20" fill="#f8fafc" stroke="#b91c1c" stroke-width="2" />
-          <text x="348" y="102" text-anchor="middle" font-size="8" font-weight="700">Brake</text>
+          ${box(16, 100, 58, 150, "220V", "DC Supply", "#fee2e2")}
+          ${box(95, 50, 45, 40, "MCB", "Fuse", "#fef2f2")}
+          ${meter(165, 162, "V", "Voltmeter", "0-300V")}
+          ${box(240, 44, 95, 54, "3-Pt Starter", "L     F     A", "#e0f2fe")}
+          ${box(248, 132, 78, 58, "Rheostat", "300 Ω", "#dcfce7")}
+          ${box(330, 148, 50, 66, "Field", "F1 - F2", "#f1f5f9")}
+          ${meter(355, 254, "A", "If", "0-2A")}
+          ${meter(412, 70, "A", "Ia", "0-20A")}
+          ${box(454, 135, 72, 80, "Motor M", "A1 - A2", "#f1f5f9")}
+          <circle cx="562" cy="175" r="28" fill="#fff1f2" stroke="#b91c1c" stroke-width="2.2" />
+          <text x="562" y="173" text-anchor="middle" font-size="10.5" font-weight="700">Brake</text>
+          <text x="562" y="186" text-anchor="middle" font-size="9.5">S1 / S2</text>
+          <!-- Terminals -->
+          ${T("dc_pos", 45, 70, "220V DC (+)")}
+          ${T("mcb_pos", 135, 70, "MCB (+)")}
+          ${T("mcb_neg", 105, 288, "Supply (−)")}
+          ${T("volt_pos", 165, 140, "Voltmeter (+)")}
+          ${T("volt_neg", 165, 184, "Voltmeter (−)")}
+          ${T("starter_l", 240, 70, "Starter (L)")}
+          ${T("starter_f", 287, 98, "Starter (F)")}
+          ${T("starter_a", 335, 70, "Starter (A)")}
+          ${T("rheo_in", 287, 132, "Rheostat In")}
+          ${T("rheo_out", 287, 190, "Rheostat Out")}
+          ${T("motor_f1", 355, 148, "Motor Field (F1)")}
+          ${T("motor_f2", 355, 215, "Motor Field (F2)")}
+          ${T("amm_f_pos", 355, 232, "Field Ammeter (+)")}
+          ${T("amm_f_neg", 355, 276, "Field Ammeter (−)")}
+          ${T("amm_a_pos", 390, 70, "Armature Ammeter (+)")}
+          ${T("amm_a_neg", 434, 70, "Armature Ammeter (−)")}
+          ${T("motor_a1", 490, 135, "Motor Armature (A1)")}
+          ${T("motor_a2", 490, 215, "Motor Armature (A2)")}
         </svg>
       `;
     }
 
     if (exp.id === 'transformer') {
       return `
-        <svg viewBox="0 0 380 200" class="cd-svg">
-          <text x="24" y="102" text-anchor="middle" font-size="8.5" font-weight="700">230V AC</text>
-          ${seg(0, "24 42 L 62 42")}
-          ${seg(1, "62 42 L 88 42")}
-          ${seg(2, "112 42 L 128 42 L 128 84")}
-          ${seg(3, "128 112 L 128 168 L 210 168")}
-          ${seg(4, "128 42 L 154 42")}
-          ${seg(5, "182 42 L 204 42")}
-          ${seg(6, "228 42 L 228 66")}
-          ${seg(7, "216 56 L 216 168")}
-          ${seg(8, "264 66 L 264 42 L 284 42")}
-          ${seg(9, "284 112 L 284 168 L 264 168")}
-          ${seg(10, "264 42 L 306 42")}
-          ${seg(11, "334 42 L 352 42 L 352 76")}
-          ${seg(12, "352 132 L 352 168 L 264 168")}
+        <svg viewBox="0 0 600 330" class="cd-svg">
+          <text x="300" y="22" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">LOAD TEST ON 1-Φ TRANSFORMER</text>
+          <!-- Wires -->
+          ${seg(0, "45 70 L 95 70")}
+          ${seg(1, "95 70 L 135 70")}
+          ${seg(2, "175 70 L 205 70 L 205 140")}
+          ${seg(3, "205 184 L 205 284 L 365 284")}
+          ${seg(4, "175 70 L 245 70")}
+          ${seg(5, "289 70 L 315 70")}
+          ${seg(6, "365 70 L 365 115")}
+          ${seg(7, "338 98 L 338 284 L 365 284")}
+          ${seg(8, "415 115 L 415 70 L 455 70 L 455 140")}
+          ${seg(9, "455 184 L 455 284 L 415 284")}
+          ${seg(10, "455 70 L 495 70")}
+          ${seg(11, "539 70 L 560 70 L 560 120")}
+          ${seg(12, "560 220 L 560 284 L 415 284")}
           <!-- Components -->
-          ${resistorBox(84, 34, 32, 80, "Variac")}
-          ${meterCircle(128, 98, "V1", "")}
-          ${meterCircle(168, 42, "A1", "")}
-          ${resistorBox(200, 30, 34, 24, "W (M-L)")}
-          <rect x="218" y="66" width="54" height="72" rx="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.8" />
-          <text x="245" y="100" text-anchor="middle" font-size="9" font-weight="700">1-φ TX</text>
-          <text x="245" y="114" text-anchor="middle" font-size="8">P1-P2 | S1-S2</text>
-          ${meterCircle(284, 98, "V2", "")}
-          ${meterCircle(320, 42, "A2", "")}
-          ${resistorBox(334, 76, 36, 56, "Load")}
+          ${box(16, 100, 58, 150, "230V", "1-φ AC", "#fee2e2")}
+          ${box(82, 50, 42, 40, "ICDP", "Fuse")}
+          ${box(130, 55, 50, 145, "Variac", "0-270V", "#e0f2fe")}
+          ${meter(205, 162, "V1", "Prim V", "0-300V")}
+          ${meter(267, 70, "A1", "Prim A", "0-10A")}
+          ${box(315, 48, 60, 46, "Wattmeter", "M-L | C-V")}
+          ${box(350, 115, 80, 130, "1-φ TX", "P1-P2 | S1-S2", "#f1f5f9")}
+          ${meter(455, 162, "V2", "Sec V", "0-300V")}
+          ${meter(517, 70, "A2", "Sec A", "0-10A")}
+          ${box(530, 120, 58, 100, "Resistive", "Load", "#fef2f2")}
+          <!-- Terminals -->
+          ${T("ac_p", 45, 70, "230V AC (P)")}
+          ${T("icdp_p", 95, 70, "ICDP (P)")}
+          ${T("variac_in", 135, 70, "Variac In")}
+          ${T("variac_out", 175, 70, "Variac Out")}
+          ${T("v1_pos", 205, 140, "Voltmeter V1 (+)")}
+          ${T("v1_neg", 205, 184, "Voltmeter V1 (−)")}
+          ${T("amm1_in", 245, 70, "A1 (+)")}
+          ${T("amm1_out", 289, 70, "A1 (−)")}
+          ${T("watt_m", 315, 70, "Wattmeter (M)")}
+          ${T("watt_l", 365, 70, "Wattmeter (L)")}
+          ${T("watt_v", 338, 98, "Wattmeter (V)")}
+          ${T("tx_p1", 365, 115, "Primary P1")}
+          ${T("tx_p2", 365, 245, "Primary P2")}
+          ${T("tx_s1", 415, 115, "Secondary S1")}
+          ${T("tx_s2", 415, 245, "Secondary S2")}
+          ${T("v2_pos", 455, 140, "Voltmeter V2 (+)")}
+          ${T("v2_neg", 455, 184, "Voltmeter V2 (−)")}
+          ${T("amm2_in", 495, 70, "A2 (+)")}
+          ${T("amm2_out", 539, 70, "A2 (−)")}
+          ${T("load_in", 560, 120, "Load In")}
+          ${T("load_out", 560, 220, "Load Out")}
         </svg>
       `;
     }
 
     if (exp.id === 'induction_motor') {
       return `
-        <svg viewBox="0 0 380 200" class="cd-svg">
-          <text x="24" y="102" text-anchor="middle" font-size="8.5" font-weight="700">230V AC</text>
-          ${seg(0, "24 42 L 62 42")}
-          ${seg(1, "62 42 L 90 42")}
-          ${seg(2, "120 42 L 136 42 L 136 84")}
-          ${seg(3, "136 112 L 136 168 L 24 168")}
-          ${seg(4, "136 42 L 166 42")}
-          ${seg(5, "194 42 L 220 42")}
-          ${seg(6, "250 42 L 284 42 L 284 72")}
-          ${seg(7, "235 56 L 235 168 L 284 168")}
-          ${seg(8, "284 128 L 284 168 L 136 168")}
-          ${resistorBox(88, 34, 34, 80, "Variac")}
-          ${meterCircle(136, 98, "V", "")}
-          ${meterCircle(180, 42, "A", "")}
-          ${resistorBox(216, 30, 38, 24, "W (M-L)")}
-          <circle cx="284" cy="100" r="26" fill="#f8fafc" stroke="#0f172a" stroke-width="2" />
-          <text x="284" y="98" text-anchor="middle" font-size="9" font-weight="700">1-φ IM</text>
-          <text x="284" y="110" text-anchor="middle" font-size="8">ROTOR</text>
-          <circle cx="344" cy="100" r="20" fill="#f8fafc" stroke="#b91c1c" stroke-width="2" />
-          <text x="344" y="103" text-anchor="middle" font-size="8" font-weight="700">S1 / S2</text>
+        <svg viewBox="0 0 600 330" class="cd-svg">
+          <text x="300" y="22" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">LOAD TEST ON 1-Φ INDUCTION MOTOR</text>
+          ${seg(0, "45 70 L 105 70")}
+          ${seg(1, "105 70 L 150 70")}
+          ${seg(2, "195 70 L 225 70 L 225 140")}
+          ${seg(3, "225 184 L 225 284 L 105 284")}
+          ${seg(4, "195 70 L 270 70")}
+          ${seg(5, "314 70 L 345 70")}
+          ${seg(6, "405 70 L 465 70 L 465 120")}
+          ${seg(7, "375 98 L 375 284 L 465 284")}
+          ${seg(8, "465 220 L 465 284 L 225 284")}
+          ${box(16, 100, 58, 150, "230V", "1-φ AC", "#fee2e2")}
+          ${box(90, 50, 42, 40, "ICDP", "Fuse")}
+          ${box(148, 55, 50, 145, "Variac", "0-270V", "#e0f2fe")}
+          ${meter(225, 162, "V", "Voltmeter", "0-300V")}
+          ${meter(292, 70, "A", "Ammeter", "0-10A")}
+          ${box(345, 48, 60, 46, "Wattmeter", "M-L | C-V")}
+          <circle cx="465" cy="170" r="46" fill="#f1f5f9" stroke="#0f172a" stroke-width="2.2" />
+          <text x="465" y="166" text-anchor="middle" font-size="11.5" font-weight="700">1-φ IM</text>
+          <text x="465" y="182" text-anchor="middle" font-size="9.5">ROTOR (A1-A2)</text>
+          <circle cx="555" cy="170" r="30" fill="#fff1f2" stroke="#b91c1c" stroke-width="2.2" />
+          <text x="555" y="168" text-anchor="middle" font-size="10.5" font-weight="700">Brake</text>
+          <text x="555" y="181" text-anchor="middle" font-size="9.5">S1 / S2</text>
+          ${T("ac_p", 45, 70, "230V AC (P)")}
+          ${T("icdp_p", 105, 70, "ICDP (P)")}
+          ${T("icdp_n", 105, 284, "Neutral (N)")}
+          ${T("variac_in", 150, 70, "Variac In")}
+          ${T("variac_out", 195, 70, "Variac Out")}
+          ${T("volt_pos", 225, 140, "Voltmeter (+)")}
+          ${T("volt_neg", 225, 184, "Voltmeter (−)")}
+          ${T("amm_in", 270, 70, "Ammeter (+)")}
+          ${T("amm_out", 314, 70, "Ammeter (−)")}
+          ${T("watt_m", 345, 70, "Wattmeter (M)")}
+          ${T("watt_l", 405, 70, "Wattmeter (L)")}
+          ${T("watt_v", 375, 98, "Wattmeter (V)")}
+          ${T("motor_a1", 465, 120, "Motor (A1)")}
+          ${T("motor_a2", 465, 220, "Motor (A2)")}
         </svg>
       `;
     }
 
     if (exp.id === 'pn_diode') {
       return `
-        <svg viewBox="0 0 360 185" class="cd-svg">
-          <line x1="42" y1="55" x2="42" y2="140" stroke="#0f172a" stroke-width="2" />
-          <line x1="30" y1="85" x2="54" y2="85" stroke="#0f172a" stroke-width="3" />
-          <line x1="34" y1="97" x2="50" y2="97" stroke="#0f172a" stroke-width="2" />
-          <text x="42" y="156" text-anchor="middle" font-size="9" font-weight="700">(0-30)V RPS</text>
-          ${seg(0, "42 55 L 42 38 L 92 38")}
-          ${seg(1, "142 38 L 195 38 L 195 66")}
-          ${seg(2, "195 104 L 195 142 L 154 142")}
-          ${seg(3, "126 142 L 42 142")}
-          ${seg(4, "195 66 L 265 66 L 265 82")}
-          ${seg(5, "265 110 L 265 130 L 195 130")}
-          ${resistorBox(92, 29, 50, 18, "1 kΩ")}
-          <!-- Diode symbol -->
-          <polygon points="183,70 207,70 195,96" fill="#0f172a" />
-          <line x1="183" y1="96" x2="207" y2="96" stroke="#0f172a" stroke-width="2.5" />
-          <text x="172" y="88" font-size="8.5" font-weight="700">1N4007</text>
-          ${meterCircle(140, 142, "A", "mA/µA")}
-          ${meterCircle(265, 96, "V", "Diode V")}
+        <svg viewBox="0 0 600 320" class="cd-svg">
+          <text x="300" y="22" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">PN JUNCTION DIODE CHARACTERISTICS</text>
+          ${seg(0, "75 95 L 75 65 L 165 65")}
+          ${seg(1, "245 65 L 340 65 L 340 120")}
+          ${seg(2, "340 180 L 340 250 L 282 250")}
+          ${seg(3, "238 250 L 75 250 L 75 225")}
+          ${seg(4, "340 120 L 455 120 L 455 140")}
+          ${seg(5, "455 184 L 455 215 L 340 215 L 340 180")}
+          ${box(35, 95, 80, 130, "(0-30)V", "DC RPS", "#e0f2fe")}
+          ${box(165, 45, 80, 40, "1 kΩ", "Series R")}
+          <polygon points="320,130 360,130 340,172" fill="#0f172a" />
+          <line x1="320" y1="172" x2="360" y2="172" stroke="#0f172a" stroke-width="3" />
+          <text x="305" y="154" text-anchor="end" font-size="11" font-weight="700">1N4007</text>
+          ${meter(260, 250, "A", "Ammeter", "mA / µA")}
+          ${meter(455, 162, "V", "Voltmeter", "Diode V")}
+          ${T("rps_pos", 75, 95, "RPS (+)")}
+          ${T("rps_neg", 75, 225, "RPS (−)")}
+          ${T("r1k_in", 165, 65, "1kΩ In")}
+          ${T("r1k_out", 245, 65, "1kΩ Out")}
+          ${T("diode_a", 340, 120, "Diode Anode (+)")}
+          ${T("diode_k", 340, 180, "Diode Cathode (−)")}
+          ${T("amm_pos", 282, 250, "Ammeter (+)")}
+          ${T("amm_neg", 238, 250, "Ammeter (−)")}
+          ${T("volt_pos", 455, 140, "Voltmeter (+)")}
+          ${T("volt_neg", 455, 184, "Voltmeter (−)")}
         </svg>
       `;
     }
 
     if (exp.id === 'lvdt') {
       return `
-        <svg viewBox="0 0 380 185" class="cd-svg">
-          <rect x="6" y="8" width="368" height="168" rx="8" fill="#ecfdf5" stroke="#15803d" stroke-width="2" />
-          <text x="18" y="26" font-size="9.5" font-weight="700" fill="#14532d">ET-LVDT TRAINER PCB CIRCUIT</text>
-          ${seg(0, "68 62 L 104 62")}
-          ${seg(1, "152 62 L 184 62")}
-          ${seg(2, "210 110 L 264 110")}
-          ${seg(3, "290 62 L 326 62")}
-          ${resistorBox(14, 44, 54, 36, "OSC")}
-          ${resistorBox(104, 44, 48, 36, "LVDT")}
-          ${resistorBox(184, 44, 54, 36, "AC AMP")}
-          ${resistorBox(246, 44, 52, 36, "RECT")}
-          ${resistorBox(314, 44, 50, 36, "DPM")}
-          ${resistorBox(184, 98, 48, 26, "GND")}
-          ${resistorBox(246, 98, 48, 26, "REF")}
+        <svg viewBox="0 0 600 320" class="cd-svg">
+          <rect x="14" y="34" width="572" height="270" rx="10" fill="#ecfdf5" stroke="#15803d" stroke-width="2" />
+          <text x="300" y="22" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">ET-LVDT TRAINER PCB CIRCUIT</text>
+          ${seg(0, "105 110 L 160 110")}
+          ${seg(1, "230 110 L 285 110")}
+          ${seg(2, "320 195 L 405 195")}
+          ${seg(3, "450 110 L 505 110")}
+          ${box(30, 80, 75, 60, "Oscillator", "AC Exc", "#ffffff")}
+          ${box(160, 80, 70, 60, "LVDT", "Pri / Sec", "#ffffff")}
+          ${box(285, 80, 75, 60, "AC Amp", "Gain", "#ffffff")}
+          ${box(395, 80, 75, 60, "Rectifier", "Sync", "#ffffff")}
+          ${box(505, 80, 68, 60, "DPM", "Output mV", "#e0f2fe")}
+          ${box(285, 175, 70, 40, "Amp GND", "0V", "#f1f5f9")}
+          ${box(395, 175, 70, 40, "Rect GND", "0V", "#f1f5f9")}
+          ${T("osc_out", 105, 110, "Oscillator Out")}
+          ${T("lvdt_pri", 160, 110, "LVDT Primary")}
+          ${T("lvdt_sec", 230, 110, "LVDT Secondary")}
+          ${T("amp_in", 285, 110, "Amplifier In")}
+          ${T("amp_gnd", 320, 195, "Amp GND")}
+          ${T("rect_gnd", 405, 195, "Rectifier GND")}
+          ${T("rect_out", 450, 110, "Rectifier Out")}
+          ${T("disp_in", 505, 110, "Display (+)")}
         </svg>
       `;
     }
 
     if (exp.id === 'rtd') {
       return `
-        <svg viewBox="0 0 380 185" class="cd-svg">
-          <rect x="6" y="8" width="368" height="168" rx="8" fill="#ecfdf5" stroke="#15803d" stroke-width="2" />
-          <text x="18" y="26" font-size="9.5" font-weight="700" fill="#14532d">RTD PT-100 BRIDGE &amp; CONDITIONING</text>
-          ${seg(0, "56 76 L 96 76")}
-          ${seg(1, "56 108 L 96 108")}
-          ${seg(2, "166 86 L 204 86 L 298 86")}
-          ${seg(3, "166 110 L 298 110")}
-          ${resistorBox(14, 62, 44, 56, "PT-100")}
-          ${resistorBox(96, 60, 70, 62, "Bridge")}
-          ${resistorBox(188, 66, 56, 50, "Inst Amp")}
-          ${resistorBox(298, 66, 60, 50, "DPM (°C)")}
+        <svg viewBox="0 0 600 320" class="cd-svg">
+          <rect x="14" y="34" width="572" height="270" rx="10" fill="#ecfdf5" stroke="#15803d" stroke-width="2" />
+          <text x="300" y="22" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">RTD PT-100 BRIDGE &amp; CONDITIONING CIRCUIT</text>
+          ${seg(0, "105 125 L 165 125")}
+          ${seg(1, "105 185 L 165 185")}
+          ${seg(2, "255 135 L 485 135")}
+          ${seg(3, "255 175 L 485 175")}
+          ${box(28, 100, 77, 110, "PT-100", "Water Bath", "#e0f2fe")}
+          ${box(165, 95, 90, 120, "Wheatstone", "Bridge", "#ffffff")}
+          ${box(310, 110, 110, 90, "Inst. Amp", "Signal Cond.", "#ffffff")}
+          ${box(485, 115, 85, 80, "DPM", "Temp °C / Ω", "#fee2e2")}
+          ${T("rtd_probe_1", 105, 125, "PT-100 (White)")}
+          ${T("rtd_probe_2", 105, 185, "PT-100 (Red)")}
+          ${T("mod_in1", 165, 125, "Bridge In 1")}
+          ${T("mod_in2", 165, 185, "Bridge In 2")}
+          ${T("mod_out_pos", 255, 135, "Amp Out (+)")}
+          ${T("mod_out_neg", 255, 175, "Amp Out (−)")}
+          ${T("disp_pos", 485, 135, "Display (+)")}
+          ${T("disp_neg", 485, 175, "Display (−)")}
         </svg>
       `;
     }
 
     // Thermistor
     return `
-      <svg viewBox="0 0 380 185" class="cd-svg">
-        <rect x="6" y="8" width="368" height="168" rx="8" fill="#ecfdf5" stroke="#15803d" stroke-width="2" />
-        <text x="18" y="26" font-size="9.5" font-weight="700" fill="#14532d">NTC THERMISTOR BRIDGE CIRCUIT</text>
-        ${seg(0, "56 76 L 96 76")}
-        ${seg(1, "56 108 L 96 108")}
-        ${seg(2, "166 90 L 194 90")}
-        ${seg(3, "252 90 L 298 90")}
-        ${resistorBox(14, 62, 44, 56, "NTC Rth")}
-        ${resistorBox(96, 60, 70, 62, "Bridge")}
-        ${resistorBox(194, 66, 58, 50, "Diff Amp")}
-        ${resistorBox(298, 66, 60, 50, "DPM (°C)")}
+      <svg viewBox="0 0 600 320" class="cd-svg">
+        <rect x="14" y="34" width="572" height="270" rx="10" fill="#ecfdf5" stroke="#15803d" stroke-width="2" />
+        <text x="300" y="22" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">NTC THERMISTOR BRIDGE CIRCUIT</text>
+        ${seg(0, "105 125 L 165 125")}
+        ${seg(1, "105 185 L 165 185")}
+        ${seg(2, "255 155 L 320 155")}
+        ${seg(3, "420 155 L 485 155")}
+        ${box(28, 100, 77, 110, "NTC Rth", "10 kΩ Probe", "#fef3c7")}
+        ${box(165, 95, 90, 120, "Bridge", "A, B, C", "#ffffff")}
+        ${box(320, 110, 100, 90, "Diff Amp", "Gain/Zero", "#ffffff")}
+        ${box(485, 115, 85, 80, "DPM", "Temp °C / kΩ", "#fee2e2")}
+        ${T("th_probe_1", 105, 125, "Thermistor Lead 1")}
+        ${T("th_probe_2", 105, 185, "Thermistor Lead 2")}
+        ${T("br_a", 165, 125, "Bridge (A)")}
+        ${T("br_c", 165, 185, "Bridge (C)")}
+        ${T("br_b", 255, 155, "Bridge (B)")}
+        ${T("diff_in", 320, 155, "Diff Amp In")}
+        ${T("amp_out", 420, 155, "Analog Output")}
+        ${T("disp_in", 485, 155, "7-Seg Display In")}
       </svg>
     `;
   }
