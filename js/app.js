@@ -14,8 +14,7 @@
       wiredPairs: [],
       controls: ctrlDefaults,
       rows: [],
-      graphIdx: 0,
-      procStep: 0
+      graphIdx: 0
     };
   });
 
@@ -32,8 +31,6 @@
   const quickNav = document.getElementById('desk-quick-nav');
   const experimentHud = document.getElementById('experiment-hud');
   const btnMinimizeHud = document.getElementById('btn-minimize-hud');
-  const procedureHud = document.getElementById('procedure-hud');
-  const btnMinimizeProc = document.getElementById('btn-minimize-proc');
   const circuitHud = document.getElementById('circuit-hud');
   const btnMinimizeCircuit = document.getElementById('btn-minimize-circuit');
   const cameraPresets = document.getElementById('camera-presets');
@@ -41,11 +38,6 @@
   btnMinimizeHud.addEventListener('click', () => {
     const isMin = experimentHud.classList.toggle('minimized');
     btnMinimizeHud.textContent = isMin ? '▢ Maximize' : '— Minimize';
-  });
-
-  btnMinimizeProc.addEventListener('click', () => {
-    const isMin = procedureHud.classList.toggle('minimized');
-    btnMinimizeProc.textContent = isMin ? '▢ Maximize' : '— Minimize';
   });
 
   btnMinimizeCircuit.addEventListener('click', () => {
@@ -147,7 +139,6 @@
     btnRoomView.classList.add('hidden');
     btnToggleSheet.classList.add('hidden');
     experimentHud.classList.add('hidden');
-    procedureHud.classList.add('hidden');
     circuitHud.classList.add('hidden');
     cameraPresets.classList.add('hidden');
     classroomBanner.classList.remove('hidden');
@@ -167,7 +158,6 @@
     btnToggleSheet.classList.remove('hidden');
     classroomBanner.classList.add('hidden');
     experimentHud.classList.remove('hidden');
-    procedureHud.classList.remove('hidden');
     circuitHud.classList.remove('hidden');
     cameraPresets.classList.remove('hidden');
 
@@ -441,37 +431,7 @@
     procList.innerHTML = exp.procedure.map((step, i) => `
       <li class="${i === 0 ? 'active-step' : ''}">${step}</li>
     `).join('');
-
-    updateTopProcedurePanel(exp, st);
   }
-
-  function updateTopProcedurePanel(exp, st) {
-    const idx = st.procStep || 0;
-    const total = exp.procedure.length;
-    document.getElementById('proc-step-counter').textContent = `Procedure — Step ${idx + 1} of ${total}`;
-    document.getElementById('proc-current-step-text').textContent = `${idx + 1}. ${exp.procedure[idx]}`;
-    document.getElementById('btn-prev-step').disabled = idx === 0;
-    document.getElementById('btn-next-step').disabled = idx >= total - 1;
-  }
-
-  document.getElementById('btn-prev-step').addEventListener('click', () => {
-    if (activeExpIdx === null) return;
-    const st = sessionState[activeExpIdx];
-    if (st.procStep > 0) {
-      st.procStep--;
-      updateTopProcedurePanel(EXPS[activeExpIdx], st);
-    }
-  });
-
-  document.getElementById('btn-next-step').addEventListener('click', () => {
-    if (activeExpIdx === null) return;
-    const exp = EXPS[activeExpIdx];
-    const st = sessionState[activeExpIdx];
-    if (st.procStep < exp.procedure.length - 1) {
-      st.procStep++;
-      updateTopProcedurePanel(exp, st);
-    }
-  });
 
   function isFullyWired(exp, st) {
     return exp.wiring.every(w =>
@@ -518,7 +478,6 @@
     `).join('');
 
     window.LabScene.updateLiveDeskVisuals(activeExpIdx, sim, stateObj);
-    updateTopProcedurePanel(exp, st);
     renderCircuitDiagram();
   }
 
@@ -532,7 +491,6 @@
     if (!sim.row) return;
     st.rows.push({ cells: sim.row, raw: sim.raw });
     renderTableAndGraph();
-    updateTopProcedurePanel(exp, st);
   });
 
   // Auto Reading: steps through the experiment's primary sweep and records readings automatically
