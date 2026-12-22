@@ -735,11 +735,17 @@ window.Apparatus3D = (function () {
       addTerminal(parentGroup, "r1k_in", "1kΩ In", 0xdc2626, -0.14, 0.04, 0.15, 4, registry);
       addTerminal(parentGroup, "r1k_out", "1kΩ Out", 0xea580c, -0.02, 0.04, 0.15, 4, registry);
 
-      const diode = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.07, 12), matMetalDark());
-      diode.rotation.z = Math.PI / 2;
-      diode.position.set(0.14, 0.045, 0.15);
-      tagApparatus(diode, 4, "PN Junction Diode (1N4007)", "Silicon Rectifier Diode");
-      parentGroup.add(diode);
+      const diodeGrp = new THREE.Group();
+      diodeGrp.position.set(0.14, 0.045, 0.15);
+      const diodeBody = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.07, 12), matMetalDark());
+      diodeBody.rotation.z = Math.PI / 2;
+      diodeGrp.add(diodeBody);
+      const cathodeBand = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.014, 12), matChrome());
+      cathodeBand.rotation.z = Math.PI / 2;
+      cathodeBand.position.x = 0.02;
+      diodeGrp.add(cathodeBand);
+      tagApparatus(diodeGrp, 4, "PN Junction Diode (1N4007)", "Silicon Rectifier Diode (silver band = Cathode)");
+      parentGroup.add(diodeGrp);
       addTerminal(parentGroup, "diode_a", "Diode Anode (+)", 0xea580c, 0.08, 0.04, 0.15, 4, registry);
       addTerminal(parentGroup, "diode_k", "Diode Cathode (−)", 0x2563eb, 0.20, 0.04, 0.15, 4, registry);
 
@@ -748,6 +754,7 @@ window.Apparatus3D = (function () {
         rps.userData.setDisplay(on ? `${Number(state.voltage || 0).toFixed(1)} V` : 'OFF');
         rps.userData.knob.rotation.z = -(Number(state.voltage || 0) / 30) * 4.2;
         const isFwd = state.bias === "Forward Bias";
+        diodeGrp.rotation.y = isFwd ? 0 : Math.PI;
         const idAbs = Math.abs(sim.raw.Id || 0);
         const vdAbs = Math.abs(sim.raw.Vd || 0);
         amm.userData.needlePivot.rotation.z = 0.55 - Math.min(1, idAbs / 30) * 1.1;
