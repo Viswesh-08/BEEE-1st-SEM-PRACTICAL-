@@ -31,11 +31,18 @@
   const quickNav = document.getElementById('desk-quick-nav');
   const experimentHud = document.getElementById('experiment-hud');
   const btnMinimizeHud = document.getElementById('btn-minimize-hud');
+  const procedureHud = document.getElementById('procedure-hud');
+  const btnMinimizeProc = document.getElementById('btn-minimize-proc');
   const cameraPresets = document.getElementById('camera-presets');
 
   btnMinimizeHud.addEventListener('click', () => {
     const isMin = experimentHud.classList.toggle('minimized');
     btnMinimizeHud.textContent = isMin ? '▢ Maximize' : '— Minimize';
+  });
+
+  btnMinimizeProc.addEventListener('click', () => {
+    const isMin = procedureHud.classList.toggle('minimized');
+    btnMinimizeProc.textContent = isMin ? '▢ Maximize' : '— Minimize';
   });
 
   // Initialize Classroom Cards & Top Quick Nav
@@ -132,6 +139,7 @@
     btnRoomView.classList.add('hidden');
     btnToggleSheet.classList.add('hidden');
     experimentHud.classList.add('hidden');
+    procedureHud.classList.add('hidden');
     cameraPresets.classList.add('hidden');
     classroomBanner.classList.remove('hidden');
     headerTitle.textContent = 'BEEE 3D Practical Laboratory';
@@ -150,6 +158,7 @@
     btnToggleSheet.classList.remove('hidden');
     classroomBanner.classList.add('hidden');
     experimentHud.classList.remove('hidden');
+    procedureHud.classList.remove('hidden');
     cameraPresets.classList.remove('hidden');
 
     document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.cam === 'front'));
@@ -354,6 +363,33 @@
     procList.innerHTML = exp.procedure.map((step, i) => `
       <li class="${i === 0 ? 'active-step' : ''}">${step}</li>
     `).join('');
+
+    updateTopProcedurePanel(exp, st);
+  }
+
+  function updateTopProcedurePanel(exp, st) {
+    const wired = isFullyWired(exp, st);
+    const powerOn = !!st.controls.power;
+    const hasReadings = st.rows.length > 0;
+
+    let activeStepIdx = 0;
+    let statusText = 'Step 1: Connect all circuit wires on the 3D workbench.';
+    if (wired && !powerOn) {
+      activeStepIdx = 1;
+      statusText = 'Step 2: Circuit wired! Switch ON the power supply / MCB.';
+    } else if (wired && powerOn && !hasReadings) {
+      activeStepIdx = 2;
+      statusText = 'Step 3: Vary controls & click "+ Record Reading" (or Auto Reading).';
+    } else if (wired && powerOn && hasReadings) {
+      activeStepIdx = Math.min(exp.procedure.length - 1, 3 + Math.min(2, st.rows.length - 1));
+      statusText = `Recorded ${st.rows.length} reading(s). Check Table & Graph or 3D Lab Sheet.`;
+    }
+
+    document.getElementById('proc-status-banner').textContent = statusText;
+    document.getElementById('top-precautions-list').innerHTML = exp.precautions.map(p => `<li>${p}</li>`).join('');
+    document.getElementById('top-procedure-list').innerHTML = exp.procedure.map((step, i) => `
+      <li class="${i === activeStepIdx ? 'active-step' : ''}">${step}</li>
+    `).join('');
   }
 
   function isFullyWired(exp, st) {
@@ -401,6 +437,7 @@
     `).join('');
 
     window.LabScene.updateLiveDeskVisuals(activeExpIdx, sim, stateObj);
+    updateTopProcedurePanel(exp, st);
   }
 
   // Record Reading into Tabular Column + Live Graph Update
@@ -413,6 +450,7 @@
     if (!sim.row) return;
     st.rows.push({ cells: sim.row, raw: sim.raw });
     renderTableAndGraph();
+    updateTopProcedurePanel(exp, st);
   });
 
   // Auto Reading: steps through the experiment's primary sweep and records readings automatically
